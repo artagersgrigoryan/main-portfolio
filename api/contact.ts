@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { validateBrief, formatBriefMessage } from './_brief';
+import { validateBrief, formatBriefMessage } from './_brief.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {

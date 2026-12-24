@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateBrief, formatBriefMessage, briefFieldIssues, toBrief } from './_brief';
+import { validateBrief, formatBriefMessage, briefFieldIssues, toBrief } from './_brief.js';
 
 const valid = {
   name: 'Jane Founder',
