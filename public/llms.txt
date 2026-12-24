@@ -23,6 +23,7 @@
 
 ## Selected work
 
+- [bibip — founder, designer and developer](https://bibip.am/en): a free prep platform for the Armenian driving theory exam. Practice by topic, a mock exam in the official format, and an explanation for each question, in Armenian, English and Russian; installable, and usable offline. Founded, designed, built and shipped solo on Next.js.
 - [FURY — Telegram mini-app casino games](https://www.artagers.design/work/telegram-mini-app-games): eight casino mini-games (Crash, Mines, Plinko, Dice and more) on one scalable UI system. 16 responsive interfaces for desktop and mobile, designed solo in Figma in two weeks, with zero design revisions during development.
 - [MakeYourCoin — token launch platform](https://apps.apple.com/us/app/makeyourcoin/id6740451339): token creation and deployment in under a minute with no code, across Solana, Ethereum, BSC, Polygon, Arbitrum, Base and TON. Template-based creation, minting and burning controls, and a management dashboard. Shipped on web, iOS and Android.
 - [PromptStation — founder, designer and developer](https://www.promptstation.online/en): a free tool that turns 13 questions into a complete website brief for AI builders and coding tools. Founded, designed, built and deployed solo on Next.js.
