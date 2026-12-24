@@ -439,8 +439,12 @@ select:focus-visible {
 }
 
 /* ── Hero ─────────────────────────────────────────────────────────────────
-   Fills the viewport — dvh so mobile browser chrome cannot crop the CTAs,
-   with the vh line as the fallback. The navbar is fixed and `main` carries
+   Fills the viewport — svh (the height with the browser toolbar SHOWN) so
+   mobile chrome cannot crop the CTAs, with the vh line as the fallback.
+   Not dvh: dvh changes every time the toolbar slides in or out, which on a
+   phone is every change of scroll direction. The cutout is sized from this
+   height, so with dvh he visibly rescaled mid-scroll — a full relayout and
+   re-raster of the LCP image — and the parallax's end point went stale. The navbar is fixed and `main` carries
    pt-14, so both subtract its height.
 
    Every vertical value answers to viewport HEIGHT as well as width: a
@@ -451,7 +455,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 3.5rem);
-  min-height: calc(100dvh - 3.5rem);
+  min-height: calc(100svh - 3.5rem);
 }
 
 .hero-pad {
@@ -541,6 +545,9 @@ select:focus-visible {
   z-index: 10;
   pointer-events: none;
   user-select: none;
+  /* Keeps the layer on the GPU between scrub updates, so the big image is
+     not re-rasterised each time scrolling stops and starts again. */
+  will-change: transform;
 }
 
 /* Anchored by its midpoint to the foot of the stage, so exactly half of him

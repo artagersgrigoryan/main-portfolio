@@ -65,8 +65,11 @@ export default function Home() {
         end: 'bottom top',
         scrub: 0.5,
       };
-      gsap.to(portraitRef.current, { yPercent: 9, ease: 'none', scrollTrigger });
-      gsap.to(titleWrapRef.current, { yPercent: -26, ease: 'none', scrollTrigger });
+      // force3D: true — the default 'auto' drops back to a 2D transform when
+      // each scrub tween settles, demoting the layer, so the next scroll
+      // (typically a change of direction) paid for a repaint: a visible hitch.
+      gsap.to(portraitRef.current, { yPercent: 9, ease: 'none', force3D: true, scrollTrigger });
+      gsap.to(titleWrapRef.current, { yPercent: -26, ease: 'none', force3D: true, scrollTrigger });
     });
 
     return () => ctx.revert();
