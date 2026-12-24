@@ -59,7 +59,7 @@ export default function ProjectRow({ project, index }: ProjectRowProps) {
           ))}
         </div>
         <span
-          className="font-mono text-[11px] uppercase tracking-widest shrink-0 ml-auto lg:ml-0 whitespace-nowrap transition-transform duration-500 ease-out lg:group-hover:translate-x-2"
+          className="work-row-cta font-mono text-[11px] uppercase tracking-widest shrink-0 ml-auto lg:ml-0 whitespace-nowrap transition-transform duration-500 ease-out lg:group-hover:translate-x-2"
         >
           {project.link_label || 'View project →'}
         </span>

@@ -125,21 +125,21 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
     const rowEls = rows.map((row) => row.querySelector('.work-row'));
     gsap.set(rowEls, { opacity: 0.35 });
 
-    // Anchored to the row's top-right rather than its centre. The box is as
-    // wide as the cover currently in it, so the anchor moves — but observing
-    // that width is far cheaper than measuring it every frame, which would
-    // force a layout flush inside the ticker on each tick.
-    const RIGHT_GAP = 16;
+    // Parked on the row's bottom-right corner, sitting right on its
+    // "View project →" label: right edges flush, bottom edge a small gap above
+    // the label, so the cover never lands on the title. The box is as large as
+    // the cover currently in it, so the anchor moves — but observing that size
+    // is far cheaper than measuring it every frame, which would force a layout
+    // flush inside the ticker on each tick.
+    const CTA_GAP = 12;
+    const ctaEls = rows.map((row) => row.querySelector<HTMLElement>('.work-row-cta'));
     let elWidth = el.offsetWidth;
+    let elHeight = el.offsetHeight;
     let appliedX = NaN;
-    const anchorRight = () => {
-      const x = window.innerWidth - elWidth / 2 - RIGHT_GAP;
-      if (x !== appliedX) {
-        appliedX = x;
-        gsap.set(el, { x });
-      }
-    };
-    const ro = new ResizeObserver(() => { elWidth = el.offsetWidth; });
+    const ro = new ResizeObserver(() => {
+      elWidth = el.offsetWidth;
+      elHeight = el.offsetHeight;
+    });
     ro.observe(el);
 
     let current = -1;
@@ -153,7 +153,16 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
 
     /** Reading line: the row crossing this is the one being looked at. */
     const anchor = () => vh * 0.45;
-    const targetY = (r: DOMRect) => r.top + r.height * 0.15;
+    /** Centre of the cover for row i (GSAP centres it with x/yPercent -50). */
+    const target = (i: number) => {
+      const cta = ctaEls[i]?.getBoundingClientRect();
+      const r = rects[i];
+      return {
+        x: (cta ? cta.right : r.right - RIGHT_FALLBACK) - elWidth / 2,
+        y: (cta ? cta.top : r.bottom) - CTA_GAP - elHeight / 2,
+      };
+    };
+    const RIGHT_FALLBACK = 24;
 
     /**
      * Row whose centre sits closest to the anchor line. A new candidate has to
@@ -208,7 +217,7 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
       if (i < 0) return;
       setCurrent(i);
 
-      const y = targetY(rects[i]);
+      const { x, y } = target(i);
 
       // Seed on the way in so it materialises in place instead of flying up the page.
       if (!visible) {
@@ -217,7 +226,12 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
         showPreview(el, reduced);
       }
 
-      anchorRight();
+      // Rows share one right edge, so x only changes when the cover's width
+      // does — no tween, just set it when it moves.
+      if (x !== appliedX) {
+        appliedX = x;
+        gsap.set(el, { x });
+      }
 
       // No tilt on touch: scroll deltas are too noisy for it to read as anything
       // but vibration. The cover just glides.
