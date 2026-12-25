@@ -567,7 +567,12 @@ select:focus-visible {
   /* Phone enlargement. A separate knob from the desktop one further down,
      because the limit here is different: he already fills ~90vw, so the phone's
      own width runs out long before the headline does. */
-  --portrait-scale: 1.1;
+  --portrait-scale: 1.4;
+  /* How far his head climbs above the stage into the headline, so the hair
+     crosses the foot of "PRODUCTION" (the DU) instead of stopping short of
+     it. The cutout sits above the type (z-10 over z-0), so it overlaps rather
+     than pushes. Phones only: from 640 he leaves the centre entirely. */
+  --portrait-rise: clamp(0.5rem, 2vh, 1rem);
   position: absolute;
   left: 50%;
   /* Anchored by his HEAD, not his feet. The top edge sits a fixed distance
@@ -576,7 +581,7 @@ select:focus-visible {
      62% already hidden behind the copy. Anchoring at `bottom` instead (what
      this did before) pushes his head up into the headline as he grows, and
      over-shoots whenever the width cap clamps the height. */
-  top: calc(100% - min(99.94%, 58.9vw));
+  top: calc(100% - min(99.94%, 58.9vw) - var(--portrait-rise));
   bottom: auto;
   transform: translateX(-50%);
   /* 263% is the height at which that visible 38% exactly fills the stage, so
@@ -624,6 +629,32 @@ select:focus-visible {
   flex-direction: column;
   gap: 0.75rem;
   margin-top: clamp(1rem, 3vh, 2.25rem);
+}
+
+/* Phones: the two status facts share one compact line. Stacked at 11px they
+   took ~65px of a short screen — space the portrait needs more. */
+@media (max-width: 639px) {
+  .hero-status {
+    flex-wrap: nowrap;
+    gap: 0.5rem 1rem;
+    padding-top: clamp(0.75rem, 2.5vh, 1.5rem);
+  }
+
+  .hero-status__item {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    gap: 0.45rem;
+    white-space: nowrap;
+  }
+
+  .hero-status__item::before {
+    width: 6px;
+    height: 6px;
+  }
+
+  .hero-title-wrap {
+    margin-top: clamp(0.75rem, 2.5vh, 2rem);
+  }
 }
 
 /* From 640 the layout turns: the cutout leaves the centre for the right edge
