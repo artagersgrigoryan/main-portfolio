@@ -1037,3 +1037,42 @@ select:focus-visible {
   outline-offset: -4px;
   opacity: 1;
 }
+
+/* ─── Chip rows ───────────────────────────────────────────────────────────────
+   The blog's category filters and a post's tags. On a phone they wrapped into
+   ragged second lines; there they are now one row that swipes sideways and
+   bleeds to the screen edge, so a chip cut off at the edge is the cue that
+   there is more. From md they wrap as before. One class for both rows, so the
+   two cannot drift the way the field strings once did.
+
+   The bleed is set per use (-mx-6/px-6 or -mr-6/pr-6), since only the caller
+   knows which edges are free. Vertical padding keeps the chips' 2px focus
+   outline from being clipped by the scroll box. */
+.chip-scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-scroll > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .chip-scroll {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}

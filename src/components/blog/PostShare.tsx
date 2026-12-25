@@ -7,8 +7,8 @@ interface PostShareProps {
   post: Post;
   /**
    * `rail` is the fixed icon strip against the right edge of the viewport;
-   * `row` is the labelled inline fallback for screens too narrow to give a
-   * floating rail without it landing on the text.
+   * `row` is the inline fallback, the same icons in one line, for screens too
+   * narrow to give a floating rail without it landing on the text.
    */
   variant?: 'rail' | 'row';
 }
@@ -84,38 +84,52 @@ export default function PostShare({ post, variant = 'rail' }: PostShareProps) {
     {
       key: 'x',
       label: 'Share on X',
-      short: 'X',
       icon: <XMark />,
       href: `https://x.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(url)}`,
     },
     {
       key: 'linkedin',
       label: 'Share on LinkedIn',
-      short: 'LinkedIn',
       icon: <LinkedInMark />,
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
     },
   ];
 
   if (variant === 'row') {
+    /* Same icons as the rail, as 44px squares in one line: the labelled
+       buttons wrapped to a second row on a phone. The names move into
+       aria-label and title, so nothing is lost to a screen reader. */
+    const square =
+      'w-11 h-11 inline-flex items-center justify-center border-2 border-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white focus-visible:bg-[#0a0a0a] focus-visible:text-white transition-colors';
     return (
-      <div className="flex flex-wrap items-center gap-3 lg:hidden">
-        <span className="label-mono">Share</span>
+      <div className="flex items-center gap-3 lg:hidden">
+        <span className="label-mono mr-1">Share</span>
         {links.map((link) => (
           <a
             key={link.key}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-brutal text-xs py-2 px-4"
+            title={link.label}
+            aria-label={link.label}
+            className={square}
             onClick={() => track(link.key)}
           >
-            {link.short} ↗
+            {link.icon}
           </a>
         ))}
-        <button type="button" onClick={copyLink} className="btn-brutal text-xs py-2 px-4">
-          {copied ? 'Copied ✓' : 'Copy link'}
+        <button
+          type="button"
+          onClick={copyLink}
+          title={copied ? 'Link copied' : 'Copy link'}
+          aria-label={copied ? 'Link copied' : 'Copy link'}
+          className={square}
+        >
+          {copied ? <CheckMark /> : <LinkMark />}
         </button>
+        <span aria-live="polite" className="font-mono text-[11px] uppercase tracking-widest text-[#666]">
+          {copied ? 'Copied' : ''}
+        </span>
       </div>
     );
   }

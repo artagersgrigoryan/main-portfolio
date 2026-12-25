@@ -79,23 +79,28 @@ function Article({
   return (
     <main className="pt-14">
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        <div className="px-6 py-4 border-b-2 border-[#0a0a0a] flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link to="/blog" className="label-mono hover:text-[#0a0a0a]">
+        {/* Two ends of one line — back link, category — so it never wraps on
+            a phone. Four items in a wrapping row left "2 min read" stranded
+            on a second line by itself; date and reading time now sit with
+            the title they describe. */}
+        <div className="px-6 py-4 border-b-2 border-[#0a0a0a] flex items-center justify-between gap-4">
+          <Link to="/blog" className="label-mono hover:text-[#0a0a0a] shrink-0">
             ← Writing
           </Link>
           <Link
             to={`/blog/category/${post.categorySlug}`}
-            className="font-mono text-[10px] uppercase tracking-widest border border-[#0a0a0a] px-2 min-h-6 inline-flex items-center hover:bg-[#0a0a0a] hover:text-white transition-colors"
+            className="font-mono text-[10px] uppercase tracking-widest border border-[#0a0a0a] px-2 min-h-6 inline-flex items-center whitespace-nowrap hover:bg-[#0a0a0a] hover:text-white transition-colors"
           >
             {post.category}
           </Link>
-          <time dateTime={post.date} className="label-mono">
-            {formatDate(post.date)}
-          </time>
-          <span className="label-mono">{post.readingTime} min read</span>
         </div>
 
         <div className="px-6 py-10">
+          <p className="label-mono mb-5">
+            <time dateTime={post.date}>{formatDate(post.date)}</time>
+            <span aria-hidden="true"> · </span>
+            {post.readingTime} min read
+          </p>
           <h1 className="text-[clamp(2rem,5.5vw,4.5rem)] font-bold leading-[1.02] tracking-tight uppercase max-w-5xl">
             {post.title}
           </h1>
@@ -137,8 +142,9 @@ function Article({
       <section className="site-shell border-b-2 border-[#0a0a0a]">
         <div ref={footerRef} className="px-6 py-10 space-y-10">
           {post.tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="label-mono mr-1">Tagged</span>
+            <div className="flex items-center gap-3">
+              <span className="label-mono mr-1 shrink-0">Tagged</span>
+              <div className="chip-scroll -mr-6 pr-6 min-w-0">
               {post.tags.map((tag, i) => (
                 <Link
                   key={post.tagSlugs[i]}
@@ -148,6 +154,7 @@ function Article({
                   {tag}
                 </Link>
               ))}
+              </div>
             </div>
           )}
 

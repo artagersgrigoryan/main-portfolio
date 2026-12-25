@@ -70,7 +70,7 @@ export default function Blog() {
       {posts.length > 0 && (
         <section className="site-shell border-b-2 border-[#0a0a0a]">
           <div className="px-6 py-5 flex flex-col lg:flex-row lg:items-center gap-4">
-            <div className="flex flex-wrap items-center gap-3 flex-1">
+            <div className="chip-scroll -mx-6 px-6 flex-1 min-w-0">
               {chips.map((chip) => {
                 const isActive = active === chip.name;
                 return (
