@@ -126,12 +126,11 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
     gsap.set(rowEls, { opacity: 0.35 });
 
     // Parked on the row's bottom-right corner, sitting right on its
-    // "View project →" label: right edges flush, bottom edge a small gap above
-    // the label, so the cover never lands on the title. The box is as large as
-    // the cover currently in it, so the anchor moves — but observing that size
+    // "View project →" label: right and bottom edges flush with the label, so
+    // the cover sits over it and as low in the row as it can go without
+    // leaving it. The box is as large as the cover currently in it, so the anchor moves — but observing that size
     // is far cheaper than measuring it every frame, which would force a layout
     // flush inside the ticker on each tick.
-    const CTA_GAP = 12;
     const ctaEls = rows.map((row) => row.querySelector<HTMLElement>('.work-row-cta'));
     let elWidth = el.offsetWidth;
     let elHeight = el.offsetHeight;
@@ -159,7 +158,7 @@ export default function SelectedWork({ projects, loading }: SelectedWorkProps) {
       const r = rects[i];
       return {
         x: (cta ? cta.right : r.right - RIGHT_FALLBACK) - elWidth / 2,
-        y: (cta ? cta.top : r.bottom) - CTA_GAP - elHeight / 2,
+        y: (cta ? cta.bottom : r.bottom) - elHeight / 2,
       };
     };
     const RIGHT_FALLBACK = 24;
