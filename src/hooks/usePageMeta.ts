@@ -9,7 +9,7 @@ export const ORIGIN = 'https://www.artagers.design';
 
 /** The site-wide card image, defined in index.html. Named here too so a page
  *  that set its own can put it back on the way out. */
-export const DEFAULT_OG_IMAGE = '/og-image.png';
+export const DEFAULT_OG_IMAGE = '/og-image.jpg';
 
 /** Creates the tag if absent, updates it if present, and leaves it in place on
  *  unmount — the next route's call overwrites it, so there is nothing to clean up. */

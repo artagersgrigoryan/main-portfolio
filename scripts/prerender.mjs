@@ -197,7 +197,7 @@ function render(path, meta) {
   html = setTag(html, /<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${d}" />`);
 
   // Articles declare themselves as such and carry their own card image. Without
-  // this every post would share the site-wide og-image.png, so a shared link
+  // this every post would share the site-wide og-image.jpg, so a shared link
   // would look identical whichever post it pointed at.
   if (ogType) {
     html = setTag(html, /<meta property="og:type"[^>]*>/, `<meta property="og:type" content="${escape(ogType)}" />`);
