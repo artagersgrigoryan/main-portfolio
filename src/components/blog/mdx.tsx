@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -15,6 +15,28 @@ import { Link } from 'react-router-dom';
  */
 
 type MDXProps = { children?: ReactNode; [key: string]: unknown };
+
+export interface PostHeading {
+  id: string;
+  text: string;
+}
+
+/** The plain text of a heading that may contain `code` or *emphasis*. */
+function textOf(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((n) => (isValidElement<{ children?: ReactNode }>(n) ? textOf(n.props.children) : String(n)))
+    .join('');
+}
+
+/** Section headings carry an id so the "On this page" list can link to them. */
+function Heading2({ children, ...rest }: MDXProps) {
+  const id = textOf(children).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+  return (
+    <h2 id={id} {...rest}>
+      {children}
+    </h2>
+  );
+}
 
 /** A table wider than the measure scrolls inside its own box — never the page. */
 function Table({ children, ...rest }: MDXProps) {
@@ -75,8 +97,8 @@ export function Figure({ src, alt, caption, wide }: MDXProps) {
 export function Callout({ children, label = 'Note' }: MDXProps) {
   return (
     <aside className="border-2 border-[#0a0a0a] px-6 py-5">
-      <p className="label-mono mb-2">{String(label)}</p>
-      <div className="text-[#333] leading-relaxed">{children}</div>
+      <p className="mb-1 font-bold text-[#0a0a0a]">{String(label)}</p>
+      <div>{children}</div>
     </aside>
   );
 }
@@ -101,6 +123,7 @@ export function Diagram({ children, caption, label = 'Diagram' }: MDXProps) {
 }
 
 export const mdxComponents = {
+  h2: Heading2,
   table: Table,
   a: Anchor,
   img: Img,

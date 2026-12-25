@@ -1,12 +1,14 @@
-import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PostAuthor from '../components/blog/PostAuthor';
+import PostContents from '../components/blog/PostContents';
+import PostMeta from '../components/blog/PostMeta';
 import PostShare from '../components/blog/PostShare';
-import { mdxComponents } from '../components/blog/mdx';
+import { mdxComponents, type PostHeading } from '../components/blog/mdx';
 import { useDocumentMeta } from '../hooks/usePageMeta';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { trackEvent } from '../lib/analytics';
-import { formatDate, getPost, relatedPosts } from '../lib/blog';
+import { getPost, relatedPosts } from '../lib/blog';
 import NotFound from './NotFound';
 
 /**
@@ -48,6 +50,12 @@ export default function BlogPost() {
   return <Article post={post} Body={Body} />;
 }
 
+/** Mounts with the lazy body, so its effect runs once the headings exist. */
+function BodyReady({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady]);
+  return null;
+}
+
 /**
  * Split out so the hooks below never run conditionally — `BlogPost` returns
  * early for an unknown slug, and hooks cannot live above an early return.
@@ -73,44 +81,41 @@ function Article({
     trackEvent('blog_post_view', { post: post.slug, category: post.category });
   }, [post.slug, post.category]);
 
+  const articleRef = useRef<HTMLElement>(null);
+  const [headings, setHeadings] = useState<PostHeading[]>([]);
+  const readHeadings = useCallback(() => {
+    const found = articleRef.current?.querySelectorAll('h2[id]') ?? [];
+    setHeadings(Array.from(found, (h) => ({ id: h.id, text: h.textContent ?? '' })));
+  }, []);
+
   const footerRef = useScrollReveal<HTMLDivElement>({ y: 32, duration: 0.7 });
   const related = relatedPosts(post);
 
   return (
     <main className="pt-14">
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        {/* Two ends of one line — back link, category — so it never wraps on
-            a phone. Four items in a wrapping row left "2 min read" stranded
-            on a second line by itself; date and reading time now sit with
-            the title they describe. */}
-        <div className="px-6 py-4 border-b-2 border-[#0a0a0a] flex items-center justify-between gap-4">
-          <Link to="/blog" className="label-mono hover:text-[#0a0a0a] shrink-0">
-            ← Writing
-          </Link>
-          <Link
-            to={`/blog/category/${post.categorySlug}`}
-            className="font-mono text-[10px] uppercase tracking-widest border border-[#0a0a0a] px-2 min-h-6 inline-flex items-center whitespace-nowrap hover:bg-[#0a0a0a] hover:text-white transition-colors"
-          >
-            {post.category}
+        <div className="px-6 border-b-2 border-[#0a0a0a]">
+          <Link to="/blog" className="font-read text-base font-semibold inline-flex items-center min-h-12 hover:underline">
+            ← All posts
           </Link>
         </div>
 
-        <div className="px-6 py-10">
-          <p className="label-mono mb-5">
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
-            <span aria-hidden="true"> · </span>
-            {post.readingTime} min read
-          </p>
-          <h1 className="text-[clamp(2rem,5.5vw,4.5rem)] font-bold leading-[1.02] tracking-tight uppercase max-w-5xl">
-            {post.title}
-          </h1>
-          <p className="mt-6 max-w-2xl text-base md:text-lg text-[#444] leading-relaxed font-light">
-            {post.description}
-          </p>
+        {/* The header sits on the article's own column, so the title, the intro
+            and the first paragraph share one left edge. */}
+        <div className="post-grid px-6 pt-10 pb-10 md:pt-16 md:pb-12">
+          <div className="post-grid-main">
+            <PostMeta post={post} />
+            <h1 className="mt-4 text-[clamp(2.125rem,4.5vw,3.5rem)] font-bold leading-[1.08] tracking-tight [text-wrap:balance]">
+              {post.title}
+            </h1>
+            <p className="mt-5 font-read text-xl md:text-[1.375rem] text-[#444] leading-normal">
+              {post.description}
+            </p>
+          </div>
         </div>
 
         {post.cover && (
-          <div className="px-6 pb-10">
+          <div className="post-grid px-6 pb-10 md:pb-12">
             {/* The LCP image on this page. prerender.mjs emits a preload for it
                 from the same frontmatter, so it is already in flight. */}
             <img
@@ -118,7 +123,9 @@ function Article({
               alt={post.coverAlt ?? ''}
               fetchPriority="high"
               decoding="async"
-              className="w-full border-2 border-[#0a0a0a]"
+              width={1600}
+              height={900}
+              className="post-grid-main w-full h-auto border-2 border-[#0a0a0a]"
             />
           </div>
         )}
@@ -132,24 +139,31 @@ function Article({
       <section className="site-shell border-b-2 border-[#0a0a0a]">
         {/* No reveal on the article body. Prose that fades in is prose the
             reader watches instead of reads. */}
-        <article className="post-prose px-6 py-12">
-          <Suspense fallback={<p className="text-[#666]">Loading…</p>}>
-            <Body components={mdxComponents} />
-          </Suspense>
-        </article>
+        <div className="post-grid px-6 py-10 md:py-14">
+          <aside className="hidden lg:block">
+            <PostContents headings={headings} />
+          </aside>
+          <article ref={articleRef} className="post-prose post-grid-main">
+            <Suspense fallback={<p className="text-[#666]">Loading…</p>}>
+              <Body components={mdxComponents} />
+              <BodyReady onReady={readHeadings} />
+            </Suspense>
+          </article>
+        </div>
       </section>
 
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        <div ref={footerRef} className="px-6 py-10 space-y-10">
+        <div ref={footerRef} className="post-grid px-6 py-10">
+          <div className="post-grid-main space-y-8">
           {post.tags.length > 0 && (
             <div className="flex items-center gap-3">
-              <span className="label-mono mr-1 shrink-0">Tagged</span>
+              <span className="font-read text-sm text-[#666] mr-1 shrink-0">Topics</span>
               <div className="chip-scroll -mr-6 pr-6 min-w-0">
               {post.tags.map((tag, i) => (
                 <Link
                   key={post.tagSlugs[i]}
                   to={`/blog/tag/${post.tagSlugs[i]}`}
-                  className="font-mono text-[11px] uppercase tracking-widest border-2 border-[#0a0a0a] px-4 min-h-11 inline-flex items-center hover:bg-[#0a0a0a] hover:text-white transition-colors"
+                  className="font-read text-sm border-2 border-[#0a0a0a] px-4 min-h-11 inline-flex items-center hover:bg-[#0a0a0a] hover:text-white transition-colors"
                 >
                   {tag}
                 </Link>
@@ -162,13 +176,14 @@ function Article({
               the text; this is the fallback, and hides itself at lg and up. */}
           <PostShare post={post} variant="row" />
           <PostAuthor />
+          </div>
         </div>
       </section>
 
       {related.length > 0 && (
         <section className="site-shell border-b-2 border-[#0a0a0a]">
           <div className="px-6 py-6 border-b-2 border-[#0a0a0a]">
-            <h2 className="heading-section">Keep reading</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Keep reading</h2>
           </div>
           <div className="flex flex-col md:flex-row">
             {related.map((other, i) => (
@@ -179,11 +194,11 @@ function Article({
                   i < related.length - 1 ? 'border-b-2 md:border-b-0 md:border-r-2' : ''
                 }`}
               >
-                <p className="label-mono">{other.category}</p>
-                <h3 className="mt-3 text-lg font-bold uppercase tracking-tight leading-tight transition-transform duration-500 ease-out md:group-hover:translate-x-1">
+                <PostMeta post={other} />
+                <h3 className="mt-3 text-xl font-bold tracking-tight leading-tight [text-wrap:balance] group-hover:underline decoration-2 underline-offset-4">
                   {other.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#444] leading-relaxed font-light">{other.description}</p>
+                <p className="mt-3 font-read text-base text-[#444] leading-relaxed">{other.description}</p>
               </Link>
             ))}
           </div>

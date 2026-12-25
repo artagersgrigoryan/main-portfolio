@@ -43,24 +43,23 @@ function Archive({ kind, name, slug }: { kind: 'category' | 'tag'; name: string;
   return (
     <main className="pt-14">
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        <div className="px-6 py-4 border-b-2 border-[#0a0a0a] flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link to="/blog" className="label-mono">
-            ← Writing
+        <div className="px-6 border-b-2 border-[#0a0a0a]">
+          <Link to="/blog" className="font-read text-base font-semibold inline-flex items-center min-h-12 hover:underline">
+            ← All posts
           </Link>
-          <span className="label-mono">{kind === 'category' ? 'Category' : 'Tag'}</span>
         </div>
         <div className="px-6 py-10">
-          <h1 className="text-[clamp(2.25rem,6vw,5rem)] font-bold leading-none tracking-tight uppercase">
+          <h1 className="text-[clamp(2.25rem,6vw,4.5rem)] font-bold leading-none tracking-tight uppercase">
             {name}
           </h1>
-          <p className="mt-5 label-mono">{count}</p>
+          <p className="mt-4 font-read text-lg text-[#666]">{count}</p>
         </div>
       </section>
 
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        <div ref={listRef} className="post-list">
-          {posts.map((post, i) => (
-            <PostRow key={post.slug} post={post} index={i} />
+        <div ref={listRef}>
+          {posts.map((post) => (
+            <PostRow key={post.slug} post={post} />
           ))}
         </div>
       </section>

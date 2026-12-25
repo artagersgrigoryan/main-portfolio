@@ -1,69 +1,46 @@
 import { Link } from 'react-router-dom';
 import type { Post } from '../../lib/blog';
-import { formatDate } from '../../lib/blog';
-
-interface PostRowProps {
-  post: Post;
-  index: number;
-}
+import PostMeta from './PostMeta';
 
 /**
- * One line of the writing list.
- *
- * Follows ProjectRow's anatomy — zero-padded index, big uppercase title that
- * slides on group hover, right-aligned arrow — but not its machinery. The work
- * list's floating cover hit-tests the cursor and hides it; a reading list wants
- * a cover you can actually look at, so it sits inline in the row instead.
+ * One line of the writing list: title first, then what it is about, then the
+ * small print. Titles keep their written case — a list of sentences in capitals
+ * has to be deciphered rather than scanned.
  */
-export default function PostRow({ post, index }: PostRowProps) {
+export default function PostRow({ post }: { post: Post }) {
   return (
     <Link
       to={post.path}
-      className="post-row group block px-6 py-8 lg:py-10 border-b-2 border-[#0a0a0a] last:border-b-0"
+      className="post-row group flex flex-col-reverse md:flex-row md:items-start gap-5 md:gap-10 px-6 py-8 md:py-10 border-b-2 border-[#0a0a0a] last:border-b-0"
     >
-      <div className="flex flex-col lg:flex-row lg:items-start gap-4 lg:gap-8">
-        <span className="font-mono text-xs tracking-widest text-[#666] lg:w-12 shrink-0 lg:pt-2">
-          {String(index + 1).padStart(2, '0')}
-        </span>
-
-        {post.cover && (
-          <div className="lg:w-48 shrink-0 lg:order-last">
-            <img
-              src={post.cover}
-              alt={post.coverAlt ?? ''}
-              loading="lazy"
-              decoding="async"
-              className="w-full border-2 border-[#0a0a0a]"
-            />
-          </div>
-        )}
-
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-mono text-[10px] uppercase tracking-widest border border-current px-2 py-0.5">
-              {post.category}
-            </span>
-            <time dateTime={post.date} className="font-mono text-[11px] uppercase tracking-widest text-[#666]">
-              {formatDate(post.date)}
-            </time>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-[#666]">
-              {post.readingTime} min read
-            </span>
-          </div>
-
-          <h3 className="mt-3 text-2xl lg:text-3xl xl:text-4xl font-bold uppercase leading-none tracking-tight transition-transform duration-500 ease-out lg:group-hover:translate-x-3">
-            {post.title}
-          </h3>
-
-          <p className="mt-3 max-w-2xl text-sm text-[#444] leading-relaxed font-light">
-            {post.description}
-          </p>
-
-          <span className="mt-4 inline-block font-mono text-[11px] uppercase tracking-widest transition-transform duration-500 ease-out lg:group-hover:translate-x-2">
-            Read →
-          </span>
-        </div>
+      <div className="flex-1 min-w-0">
+        <h2 className="max-w-3xl text-2xl md:text-3xl font-bold leading-[1.2] tracking-tight [text-wrap:balance] group-hover:underline decoration-2 underline-offset-4">
+          {post.title}
+        </h2>
+        <p className="mt-3 max-w-2xl font-read text-base md:text-lg text-[#333] leading-relaxed">
+          {post.description}
+        </p>
+        <PostMeta post={post} className="mt-4 text-[#666]" />
       </div>
+
+      {post.cover ? (
+        <img
+          src={post.cover}
+          alt={post.coverAlt ?? ''}
+          width={1600}
+          height={900}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-auto md:w-72 lg:w-96 shrink-0 border-2 border-[#0a0a0a]"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="hidden md:block text-2xl leading-[1.4] transition-transform duration-300 group-hover:translate-x-1"
+        >
+          →
+        </span>
+      )}
     </Link>
   );
 }

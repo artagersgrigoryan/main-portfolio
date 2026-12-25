@@ -118,6 +118,8 @@ Post bodies load through a **non-eager** `import.meta.glob`, one chunk per post.
 
 Adding a post is one file. Adding a *category* means editing `CATEGORIES` in `scripts/_blog.mjs`; nothing else.
 
+**Content direction (decided 2026-12-25).** New posts are written for potential clients, not other designers: tech founders and iGaming companies first, plus a test of plain-English posts for small-business owners with no IT background. The site stays English-only for now; Armenian is reconsidered after seeing how the English posts do.
+
 ### Routing & Layout
 
 `src/App.tsx` wraps everything in `<BrowserRouter>` → `<SmoothScroll>` → `<Layout>`. Routes: `/`, `/about`, `/contact`, `/hire`, `/blog`, `/blog/category/:slug`, `/blog/tag/:slug`, `/blog/:slug`, `/work/telegram-mini-app-games`, and `*` → `NotFound`. There is **no `/work/:slug`** — the FURY case study is its own hardcoded route and component (its screenshots are served as WebP via `desktopShot`/`mobileShot` — a 720px and a 1280px copy of each desktop shot; the `.jpg` originals stay only because the structured data's `image` points at one); a second case study means a second route plus a `routeMeta.json` entry (the sitemap now generates itself).
@@ -153,13 +155,13 @@ The contact form in `src/pages/Contact.tsx` is a qualified project brief (name, 
 ### Styling Conventions
 
 - Tailwind CSS v4 (configured via `@tailwindcss/vite` plugin, no `tailwind.config.js`); the theme lives in the `@theme` block at the top of `src/index.css`
-- All custom classes are defined in `src/index.css` — layout/system (`.site-shell`, `.border-brutal`, `.border-brutal-thick`, `.btn-brutal`, `.btn-brutal-filled`, `.btn-brutal-primary`, `.btn-brutal-primary-invert`, `.label-mono`, `.heading-section`, `.section-quiet`, `.grid-line-v`, `.grid-line-h`, `.gsap-hidden`) plus component-scoped blocks (`.hero-*`, `.work-row` / `.work-list`, `.post-row` / `.post-list`, `.offer-tier` / `.offer-arrow`, `.marquee-inner`, `.post-prose`, `.chip-scroll` — the blog filter and post-tag rows: one sideways-swiping line below `md`, wrapping from `md`; each caller sets its own edge bleed). The visual system is frozen — reuse these rather than adding new ones.
+- All custom classes are defined in `src/index.css` — layout/system (`.site-shell`, `.border-brutal`, `.border-brutal-thick`, `.btn-brutal`, `.btn-brutal-filled`, `.btn-brutal-primary`, `.btn-brutal-primary-invert`, `.label-mono`, `.heading-section`, `.section-quiet`, `.grid-line-v`, `.grid-line-h`, `.gsap-hidden`) plus component-scoped blocks (`.hero-*`, `.work-row` / `.work-list`, `.post-row`, `.post-grid`, `.offer-tier` / `.offer-arrow`, `.marquee-inner`, `.post-prose`, `.chip-scroll` — the blog filter and post-tag rows: one sideways-swiping line below `md`, wrapping from `md`; each caller sets its own edge bleed). The visual system is frozen — reuse these rather than adding new ones.
 
-`.post-prose` is the one block that styles bare HTML tags, because MDX emits `<p>`/`<h2>`/`<ul>` directly and they cannot carry Tailwind strings. Every value in it is lifted from the prose already hand-written in `CaseStudyFury.tsx` — body `#333` at `leading-relaxed` on a `max-w-3xl` measure, black pull-quotes, 2px-bordered figures, mono captions, the mono `→` list bullet. If that page and this block ever disagree, the block is wrong. `.post-row` dims its siblings the way `.offer-tier` does rather than the way `.work-row` does, because `.work-list` sets `cursor: none` for the floating cover and a list of links you actually click must keep its pointer.
+`.post-prose` is the one block that styles bare HTML tags, because MDX emits `<p>`/`<h2>`/`<ul>` directly and they cannot carry Tailwind strings. It keeps the site's black pull-quotes, 2px-bordered figures and mono `→` bullets, but is set for reading, not display, and no longer matches `CaseStudyFury.tsx`. `.post-grid` centres the article: one 42rem column, with the "On this page" list (`PostContents`, built from the body's `h2` ids) in a left track from `lg`. Blog titles keep their written case and small labels are sans at 14px, not `.label-mono`; `/blog` is one static newest post plus a plain list (`PostRow`). The carousel and generated covers were removed because they repeated each title and pushed the list down.
 
 **One meta grey.** Small secondary text — dates, reading time, row numbers, captions, placeholders — is `#666` (5.74:1 on white) everywhere. The palette used to carry `#999` (2.85:1), `#bbb` (1.9:1) and `#767676` (4.54:1, no margin) alongside it; all three failed or scraped WCAG AA and are gone. On the black strips that grey inverts to `#b3b3b3` via `.label-mono-invert` — which must stay defined *after* `.label-mono`, since both are single classes and `src/index.css` loads after the Tailwind utilities, so source order is the only thing deciding the colour.
 
-**Reading sizes.** `.post-prose` is 17px rising to 18px at `md`, line-height 1.75. The 16px floor documented under **Form Fields** is about iOS input zoom and does not apply to body copy. Prose also sets `text-wrap: pretty` on paragraphs and `balance` on headings to kill orphans. Interactive chips (tag links, filter buttons) are `min-h-11` (44px); the dense meta-bar chip is `min-h-6`, WCAG 2.2's 24px floor.
+**Reading sizes.** `.post-prose` is IBM Plex Sans (`font-read`), 18px rising to 19px at `md`, line-height 1.65. The 16px floor documented under **Form Fields** is about iOS input zoom and does not apply to body copy. Prose also sets `text-wrap: pretty` on paragraphs and `balance` on headings to kill orphans. Interactive chips (tag links, filter buttons) are `min-h-11` (44px); the dense meta-bar chip is `min-h-6`, WCAG 2.2's 24px floor.
 
 ### Form Fields
 
@@ -171,7 +173,7 @@ Four rules in that block are load-bearing, not cosmetic:
 - **The focus ring is `box-shadow: inset`, never a `border-width` change.** Growing a border on focus would shift every field below it down by a pixel.
 - **`.field-input` is `font-size: 16px`.** Below 16px, iOS Safari zooms the whole page when a field takes focus.
 - **`:-webkit-autofill` is overridden twice over** — an inset box-shadow *and* an absurd `transition-delay` — because either alone has a hole. The `prefers-reduced-motion` block re-asserts the delay with `!important`; its blanket `transition-duration: 0.01ms` would otherwise hand reduced-motion users Chrome's autofill background.
-- Fonts: **Space Grotesk** (sans, body) and **Space Mono** (mono, labels/buttons) — loaded via Google Fonts in `index.html`
+- Fonts: **Space Grotesk** (sans, body), **Space Mono** (mono, labels/buttons) and **IBM Plex Sans** (`font-read`, blog reading text only) — loaded via Google Fonts in `index.html`
 - Color palette: near-black `#0a0a0a` on white `#ffffff`
 
 ### Homepage Sections
@@ -202,7 +204,7 @@ Copy `.env.example` → `.env`. The SQL schema to bootstrap the database is embe
 - **`sitemap.xml` and `rss.xml` are generated into `dist/`** by `scripts/generate-feeds.mjs`, not kept here. `public/sitemap.xml` was deleted: a hand-written URL list stops matching the site the first time someone forgets a line, which is the failure the whole prerender pipeline exists to prevent. `lastmod` for the fixed pages lives in `src/data/routeMeta.json` beside that route's title; posts use their frontmatter date; archives inherit the newest post they contain.
 - `hero-portrait.webp` / `hero-portrait-sm.webp` — the LCP image pair preloaded via `routeMeta.json`
 - `covers/`, `case-studies/fury-casino/` — case study imagery and video
-- `blog/<slug>/` — post cover images, referenced by the `cover` frontmatter field
+- `blog/<slug>/cover.jpg` — post covers, 1600×900 JPG (it doubles as the link-share image, and WebP support there is uneven), referenced by the `cover` frontmatter field. Style: flat colour, thick black outlines, real product screens where they exist, and almost no text — never the post title
 
 ## Stale Docs
 

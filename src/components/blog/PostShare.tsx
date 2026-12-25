@@ -103,7 +103,7 @@ export default function PostShare({ post, variant = 'rail' }: PostShareProps) {
       'w-11 h-11 inline-flex items-center justify-center border-2 border-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white focus-visible:bg-[#0a0a0a] focus-visible:text-white transition-colors';
     return (
       <div className="flex items-center gap-3 lg:hidden">
-        <span className="label-mono mr-1">Share</span>
+        <span className="font-read text-sm text-[#666] mr-1">Share</span>
         {links.map((link) => (
           <a
             key={link.key}

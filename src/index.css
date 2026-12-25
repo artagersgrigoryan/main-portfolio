@@ -4,6 +4,9 @@
 @theme {
   --font-sans: 'Space Grotesk', sans-serif;
   --font-mono: 'Space Mono', monospace;
+  /* Blog reading text only. Space Grotesk is a display face; its odd letterforms
+     tire the eye over a whole article. */
+  --font-read: 'IBM Plex Sans', system-ui, sans-serif;
 }
 
 * {
@@ -797,33 +800,46 @@ select:focus-visible {
    rest directly, so they cannot carry Tailwind strings the way every other
    component here does — hence a scoped block.
 
-   Nothing below invents a new visual language: every value is lifted from the
-   prose already written by hand in CaseStudyFury.tsx (body #333 at
-   leading-relaxed on a max-w-3xl measure, black pull-quotes, 2px-bordered
-   figures, mono captions). If that page and this block ever disagree, this
-   block is the one that is wrong. */
+   Set in IBM Plex Sans (--font-read) on a 42rem column; headings stay in
+   Space Grotesk so the page still belongs to the site. */
 .post-prose {
-  /* 17px, rising to 18px on wider screens. Form controls stay pinned at 16px
+  /* 18px, rising to 19px on wider screens. Form controls stay pinned at 16px
      for the iOS-zoom reason — that floor is about inputs, not reading. */
-  font-size: 1.0625rem;
-  line-height: 1.75;
-  color: #333;
+  font-family: var(--font-read);
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: #222;
 }
 
-/* The measure. Applied per-child rather than to the container so full-bleed
-   figures and tables can opt out by overriding max-width. */
-.post-prose > * {
-  max-width: 48rem;
+/* One centred reading column. From lg the left track holds "On this page"; from
+   xl an empty right track of the same width puts the text in the true centre. */
+.post-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 42rem);
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .post-grid {
+    grid-template-columns: 13rem minmax(0, 42rem);
+    column-gap: 4rem;
+  }
+  .post-grid-main { grid-column: 2; }
+}
+
+@media (min-width: 1280px) {
+  .post-grid { grid-template-columns: 13rem minmax(0, 42rem) 13rem; }
 }
 
 .post-prose > * + * {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 
 .post-prose h2 {
-  font-size: 1.5rem;
+  font-family: var(--font-sans);
+  font-size: 1.625rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: #0a0a0a;
   margin-top: 3.5rem;
@@ -831,7 +847,8 @@ select:focus-visible {
 }
 
 .post-prose h3 {
-  font-size: 1.125rem;
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.3;
   color: #0a0a0a;
@@ -840,10 +857,14 @@ select:focus-visible {
 }
 
 @media (min-width: 768px) {
-  .post-prose { font-size: 1.125rem; }
-  .post-prose h2 { font-size: 1.875rem; }
-  .post-prose h3 { font-size: 1.25rem; }
+  .post-prose { font-size: 1.1875rem; }
+  .post-prose h2 { font-size: 2rem; }
+  .post-prose h3 { font-size: 1.375rem; }
 }
+
+/* A heading belongs to the text under it. */
+.post-prose h2 + *,
+.post-prose h3 + * { margin-top: 0.75rem; }
 
 /* Orphans and widows. `pretty` stops a paragraph ending on a single stranded
    word; `balance` evens out a two-line heading instead of leaving one word on
@@ -908,11 +929,11 @@ select:focus-visible {
   counter-increment: post-prose-ol;
   content: counter(post-prose-ol, decimal-leading-zero);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   flex: none;
   color: #666;
-  padding-top: 0.4em;
+  padding-top: 0.3em;
 }
 
 /* Nested content inside a flex list item must still stack. */
@@ -925,10 +946,9 @@ select:focus-visible {
   color: #ffffff;
   padding: 1.5rem;
   margin-top: 2rem;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.7;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .post-prose blockquote a { color: #ffffff; }
@@ -946,8 +966,7 @@ select:focus-visible {
 .post-prose figure { margin-top: 2.5rem; }
 
 .post-prose figcaption {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: #666;
   margin-top: 0.75rem;
@@ -992,7 +1011,7 @@ select:focus-visible {
 .post-prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .post-prose th,
@@ -1004,10 +1023,8 @@ select:focus-visible {
 }
 
 .post-prose th {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: #0a0a0a;
   border-bottom: 2px solid #0a0a0a;
   white-space: nowrap;
@@ -1015,27 +1032,10 @@ select:focus-visible {
 
 .post-prose tbody tr:last-child td { border-bottom: 0; }
 
-/* Reading list rows. Same dim-the-others behaviour as .offer-tier rather than
-   .work-row — the work list hides the cursor because a floating cover stands in
-   for it, and a list of links you actually click must keep its pointer. */
-@media (hover: hover) and (pointer: fine) {
-  .post-row {
-    transition: opacity 0.4s ease;
-  }
-
-  .post-list:hover .post-row {
-    opacity: 0.4;
-  }
-
-  .post-list .post-row:hover {
-    opacity: 1;
-  }
-}
-
+/* Reading list rows. */
 .post-row:focus-visible {
   outline: 2px solid #0a0a0a;
   outline-offset: -4px;
-  opacity: 1;
 }
 
 /* ─── Chip rows ───────────────────────────────────────────────────────────────

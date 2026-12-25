@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import FeaturedPosts from '../components/blog/FeaturedPosts';
-import PostCard from '../components/blog/PostCard';
+import FeaturedPost from '../components/blog/FeaturedPost';
+import PostRow from '../components/blog/PostRow';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { useScrollReveal, useScrollRevealChildren } from '../hooks/useScrollReveal';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import { trackEvent } from '../lib/analytics';
 import { CATEGORIES, allPosts } from '../lib/blog';
 
 const ALL = 'All';
-const FEATURED_COUNT = 4;
 
 /**
- * The writing index: a featured strip of the newest posts, then category chips
- * and a search box over a grid of every post.
+ * The writing index: the newest post, then category chips and a search box
+ * over a plain list of the rest.
  *
  * Filtering and search happen client-side without a route change, because the
  * archive routes at /blog/category/:slug already exist as real crawlable pages.
@@ -27,12 +26,15 @@ export default function Blog() {
   const [query, setQuery] = useState('');
 
   const headerRef = useScrollReveal<HTMLDivElement>({ y: 32, duration: 0.7 });
-  const featuredRef = useScrollReveal<HTMLDivElement>({ y: 40, duration: 0.8, delay: 0.1 });
-  const gridRef = useScrollRevealChildren<HTMLDivElement>('.post-card', { y: 40, stagger: 0.08 });
 
   const q = query.trim().toLowerCase();
+  const [newest] = posts;
+  const filtering = active !== ALL || q !== '';
+  // The newest post already leads the page, so the unfiltered list skips it.
+  // Any filter or search looks through everything.
   const visible = posts.filter(
     (p) =>
+      (filtering || posts.length === 1 || p !== newest) &&
       (active === ALL || p.category === active) &&
       (!q || [p.title, p.description, p.category, ...p.tags].some((s) => s.toLowerCase().includes(q))),
   );
@@ -47,24 +49,16 @@ export default function Blog() {
   return (
     <main className="pt-14">
       <section className="site-shell border-b-2 border-[#0a0a0a]">
-        <div className="px-6 py-4 border-b-2 border-[#0a0a0a]">
-          <span className="label-mono">Writing</span>
-        </div>
-        <div ref={headerRef} className="px-6 pt-12 pb-10 md:pt-16">
-          <h1 className="text-[clamp(2.75rem,9vw,7.5rem)] font-bold leading-[0.9] tracking-tight uppercase">
+        <div ref={headerRef} className="px-6 pt-10 pb-8 md:pt-16 md:pb-10">
+          <h1 className="text-[clamp(2.25rem,6vw,4.5rem)] font-bold leading-none tracking-tight uppercase">
             Notes From The Work.
           </h1>
-          <p className="mt-6 max-w-2xl text-base md:text-lg text-[#444] leading-relaxed font-light">
-            Case notes, craft, and opinions about the industry — written while designing and shipping products
-            for iGaming, Web3 and data-heavy platforms.
+          <p className="mt-5 max-w-2xl font-read text-lg md:text-xl text-[#444] leading-relaxed">
+            Plain advice on design and websites, and notes from products I have designed and built.
           </p>
         </div>
 
-        {posts.length > 0 && (
-          <div ref={featuredRef} className="px-6 pb-10">
-            <FeaturedPosts posts={posts.slice(0, FEATURED_COUNT)} />
-          </div>
-        )}
+        {newest && <FeaturedPost post={newest} />}
       </section>
 
       {posts.length > 0 && (
@@ -79,7 +73,7 @@ export default function Blog() {
                     type="button"
                     onClick={() => filter(chip.name)}
                     aria-pressed={isActive}
-                    className={`font-mono text-[11px] uppercase tracking-widest border-2 border-[#0a0a0a] px-4 min-h-11 inline-flex items-center transition-colors ${
+                    className={`font-read text-base border-2 border-[#0a0a0a] px-4 min-h-11 inline-flex items-center transition-colors ${
                       isActive ? 'bg-[#0a0a0a] text-white' : 'hover:bg-[#0a0a0a] hover:text-white'
                     }`}
                   >
@@ -98,7 +92,7 @@ export default function Blog() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search posts…"
-                className="w-full min-h-11 border-2 border-[#0a0a0a] bg-white pl-11 pr-4 text-base placeholder:text-[#666]"
+                className="w-full min-h-11 border-2 border-[#0a0a0a] bg-white pl-11 pr-4 font-read text-base placeholder:text-[#666]"
               />
             </label>
           </div>
@@ -109,7 +103,7 @@ export default function Blog() {
         {visible.length === 0 ? (
           <div className="px-6 py-16">
             <h2 className="heading-section">Nothing here yet</h2>
-            <p className="mt-4 max-w-md text-base text-[#444] leading-relaxed font-light">
+            <p className="mt-4 max-w-md font-read text-lg text-[#444] leading-relaxed">
               {posts.length === 0
                 ? 'The first post is still being written. In the meantime, the case study is the longest thing on this site.'
                 : q
@@ -118,14 +112,7 @@ export default function Blog() {
             </p>
           </div>
         ) : (
-          /* Keyed on the filter so the stagger replays when the grid changes —
-             on a prerendered first load `alreadyPainted` still short-circuits it.
-             The query is left out of the key: replaying per keystroke would strobe. */
-          <div key={active} ref={gridRef} className="post-list px-6 py-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {visible.map((post) => (
-              <PostCard key={post.slug} post={post} />
-            ))}
-          </div>
+          visible.map((post) => <PostRow key={post.slug} post={post} />)
         )}
       </section>
     </main>

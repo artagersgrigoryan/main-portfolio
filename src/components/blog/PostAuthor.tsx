@@ -15,7 +15,7 @@ import { trackEvent } from '../../lib/analytics';
  */
 export default function PostAuthor() {
   return (
-    <div className="border-2 border-[#0a0a0a] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
+    <div className="border-2 border-[#0a0a0a] px-5 py-4 flex flex-col gap-4 sm:grid sm:grid-cols-[3.5rem_1fr]">
       <img
         src="/author.webp"
         alt="Artagers Grigoryan"
@@ -27,14 +27,14 @@ export default function PostAuthor() {
       />
 
       <div className="flex-1 min-w-0">
-        <p className="label-mono">Written by</p>
-        <p className="mt-1 text-base font-bold uppercase tracking-tight">Artagers Grigoryan</p>
-        <p className="mt-1 text-sm text-[#444] leading-snug font-light">
+        <p className="font-read text-sm text-[#666]">Written by</p>
+        <p className="text-lg font-bold tracking-tight">Artagers Grigoryan</p>
+        <p className="mt-1 font-read text-base text-[#444] leading-snug">
           Product designer for iGaming, Web3 and data-heavy platforms — who also ships the front-end.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 sm:col-start-2">
         <Link
           to="/contact"
           className="btn-brutal-filled text-xs py-2 px-4"
