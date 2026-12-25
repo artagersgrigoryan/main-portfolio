@@ -6,11 +6,14 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ```bash
 npm run dev       # Start dev server (Vite); picks the next free port if 5173 is taken
-npm run build     # tsc --noEmit → vite build → prerender heads → prerender bodies
+                  # `predev` regenerates the blog manifest first
+npm run build     # blog manifest → tsc --noEmit → vite build → prerender heads
+                  # → prerender bodies → sitemap/RSS/llms.txt
 npm run preview   # Preview production build locally
-npm test          # vitest run (currently 12 tests, all in api/_brief.test.ts)
+npm test          # vitest run (61 tests: api/_brief.test.ts, scripts/_blog.test.mjs)
 
-npx vitest run api/_brief.test.ts -t "rejects"   # single file / single test by name
+npx vitest run scripts/_blog.test.mjs -t "drafts" # single file / single test by name
+node scripts/blog-manifest.mjs --production      # validate posts without a full build
 ```
 
 `CLAUDE.md` and `AGENTS.md` are byte-for-byte identical except for the title and the tool named in the opening line. Edit both together.
@@ -32,12 +35,18 @@ VITE_SUPABASE_URL="https://YOUR_PROJECT_ID.supabase.co" \
 VITE_SUPABASE_ANON_KEY="YOUR_ANON_KEY" npm run dev
 ```
 
-### Build Output — two prerender passes
+### Build Output — content, two prerender passes, feeds
 
-`npm run build` runs four steps: `tsc --noEmit`, `vite build`, `scripts/prerender.mjs`, then `scripts/prerender-bodies.mjs`.
+`npm run build` runs five steps: `scripts/blog-manifest.mjs --production`, `tsc --noEmit`, `vite build`, `scripts/prerender.mjs`, `scripts/prerender-bodies.mjs`, then `scripts/generate-feeds.mjs`.
 
-1. **`scripts/prerender.mjs` — heads.** Writes one static HTML file per route (`dist/about/index.html`, `dist/hire/index.html`, …), each carrying that route's real title, description, canonical and OG tags, read from `src/data/routeMeta.json`. Without it, Vercel's rewrite made every path byte-identical to the homepage before JS ran — Googlebot renders JS and recovered, but Bing, LinkedIn, Slack and most LLM crawlers did not. It also injects the `<link rel="preload" as="image">` for a route's LCP image when `routeMeta.json` gives it a `preloadImage`, and forces `noindex` on `/404`.
-2. **`scripts/prerender-bodies.mjs` — bodies.** Serves `dist/` over a throwaway HTTP server the way Vercel does, loads each route in headless Playwright Chromium, forces finished animation state (`opacity: 1`, transforms removed), drops the cursor-following `.work-preview`, and inlines the resulting `#root` innerHTML into that route's HTML — also stamping `<html data-prerendered="true">`. This is **fail-soft on purpose**: no Playwright, no browser, or a per-route error logs and exits 0, leaving the head-only shells in place. A slow deploy beats a failed one. The `npm run build` script installs Chromium with `PLAYWRIGHT_BROWSERS_PATH=0` (into `node_modules`) because that is the only place Vercel's build image keeps it.
+0. **`scripts/blog-manifest.mjs` — content.** Parses `src/content/blog/*.mdx` into `src/data/blogPosts.json`. Runs first because `tsc` needs the file to exist, and exits 1 on any invalid post. See **Blog** below.
+
+1. **`scripts/prerender.mjs` — heads.** Writes one static HTML file per route (`dist/about/index.html`, `dist/hire/index.html`, …), each carrying that route's real title, description, canonical and OG tags, read from `src/data/routeMeta.json` **merged with the generated blog routes**. Without it, Vercel's rewrite made every path byte-identical to the homepage before JS ran — Googlebot renders JS and recovered, but Bing, LinkedIn, Slack and most LLM crawlers did not. It also injects the `<link rel="preload" as="image">` for a route's LCP image when the route gives it a `preloadImage` (the hero portrait's srcset pair, or a post cover), forces `noindex` on `/404`, for blog routes adds a per-route `og:image`/`og:type`/`article:published_time`, and adds a second JSON-LD block to blog routes (`BlogPosting`, `Blog` or `CollectionPage`, each with a `BreadcrumbList`), to case studies (`CreativeWork` + `BreadcrumbList`, from the route's `caseStudy` field in `routeMeta.json`) and to `/about` (`ProfilePage`). `/`, `/contact`, `/hire` and `/404` carry only the shared `Person` + `WebSite` graph from `index.html`, whose `sameAs` must list the same profiles as the `contact_links` table.
+2. **`scripts/prerender-bodies.mjs` — bodies.** Serves `dist/` over a throwaway HTTP server the way Vercel does, loads each route in headless Playwright Chromium, forces finished animation state (`opacity: 1`, transforms removed), drops the cursor-following `.work-preview`, and inlines the resulting `#root` innerHTML into that route's HTML — also stamping `<html data-prerendered="true">`. This is **fail-soft on purpose**: no Playwright, no browser, or a per-route error exits 0, leaving the head-only shells in place. A slow deploy beats a failed one. But it is **not silent**: any skipped page prints a `PRERENDER-BODIES WARNING` block in the build log. It was silent once, and every deploy shipped empty bodies for months (Chromium could not launch on Vercel) before an SEO audit noticed. After a deploy, `curl -s https://www.artagers.design/ | grep -c data-prerendered` must print 1. Routes come from the same merged list as the heads pass, and are rendered `CONCURRENCY = 3` at a time — each costs a network-idle wait plus a flat 2.5s settle, and the post count only goes up.
+
+3. **`scripts/generate-feeds.mjs` — feeds.** Writes `dist/sitemap.xml` and `dist/rss.xml` from the same route list, and splices a generated `## Writing` section into `dist/llms.txt`.
+
+`scripts/install-browser.sh` installs Chromium with `PLAYWRIGHT_BROWSERS_PATH=0` (into `node_modules`), because that is the only place Vercel's build image keeps it, and on any machine with `dnf` first installs the system libraries and a font Chromium needs. Vercel builds on Amazon Linux 2023, which ships none of them: without the libraries Chromium dies with `libnspr4.so: cannot open shared object file`, and without a font it launches and then crashes on the first page. The package list came from `ldd` in a clean `amazonlinux:2023` container; reproduce there (`docker run --platform linux/amd64 amazonlinux:2023`) rather than guessing from Vercel logs.
 
 `vercel.json` rewrites only what the filesystem does not match, and sends it to `/404/index.html` so unknown URLs carry 404 metadata and `noindex` in static HTML rather than the homepage's.
 
@@ -63,15 +72,63 @@ Elements that animate in must start hidden; use the `.gsap-hidden` CSS class or 
 
 `SelectedWork.tsx` owns the floating cover preview for the work list: it resolves the active row itself (cursor hit-testing on pointer devices, scroll position on touch) rather than letting rows report hover state — that was the source of a stranded cover. `ProjectRow.tsx` is text-only by design.
 
+### Blog (MDX files, not Supabase)
+
+Posts are `.mdx` files in `src/content/blog/`. There is deliberately **no admin surface for the blog** — publishing is a commit. That is what makes full static prerendering possible: every post exists on disk at build time, so a crawler gets a finished page with no fetching.
+
+**The frontmatter is the only source of truth.** Everything else is derived:
+
+```
+src/content/blog/*.mdx  ──►  scripts/_blog.mjs  ──►  src/data/blogPosts.json
+   (authoring)               (parse + validate)       (GENERATED, gitignored)
+                                                              │
+        ┌─────────────────────────────────────────────────────┤
+        ▼                    ▼                   ▼            ▼
+   src/lib/blog.ts      prerender.mjs      prerender-      generate-
+   (the pages)          (heads, JSON-LD)   bodies.mjs      feeds.mjs
+```
+
+`src/data/blogPosts.json` is a build artifact. It is written by `scripts/blog-manifest.mjs`, which runs in `predev`, at the head of `build`, and from a watcher plugin in `vite.config.ts` on every change under `src/content/blog/`. On a fresh clone it does not exist yet and your editor will report `src/lib/blog.ts`'s import as missing until `npm run dev` or `npm run build` writes it — that is expected, not a broken checkout. Do not commit it; two hand-maintained descriptions of the same content is exactly the drift `usePageMeta.ts` was written to avoid.
+
+**Frontmatter contract** (validated in `scripts/_blog.mjs`, tested in `scripts/_blog.test.mjs`):
+
+```yaml
+---
+title: Dashboards people actually read     # required, ≤120
+description: One sentence for meta + card. # required, ≤200
+date: 2026-07-22                           # required, YYYY-MM-DD
+category: Craft                            # required, one of CATEGORIES
+tags: [Dashboards, Data Viz]               # optional
+cover: /blog/slug/cover.webp               # optional; forces coverAlt
+coverAlt: A dense trading dashboard        # required whenever cover is set
+---
+```
+
+Unlike `scripts/prerender-bodies.mjs`, this validation is **not fail-soft, on purpose**. A post that fails it is left out of the manifest, gets no static HTML, and is answered by the 404 shell — a silent unpublish nothing would report. `npm run build` exits 1 instead.
+
+**Drafts are a filename prefix, not a field.** `_my-post.mdx` is a draft: visible in `npm run dev`, absent from a production build, and published by renaming the file (the slug is the same either way). It has to be the filename because `import.meta.glob` in `BlogPost.tsx` matches `[!_]*.mdx` — with a `draft: true` field the post's full text was still compiled into `dist/assets/` and readable by anyone who looked. A leftover `draft:` field in frontmatter is now a build error pointing at the rename.
+
+**Routes are generated, so `usePageMeta` cannot be used.** `RoutePath` is a literal union of `routeMeta.json`'s keys, so `usePageMeta('/blog/' + slug)` is a type error. `useDocumentMeta(meta)` in the same file takes explicit values instead and is what `BlogPost`/`BlogArchive` call; `usePageMeta` now delegates to it, so the tag list stays single-copy. `blogRouteMeta()` in `scripts/_blog.mjs` emits the `routeMeta`-shaped entries both prerender passes merge over the hand-written ones — one per post, one per category, one per tag, and only for taxonomies that actually have posts.
+
+Two taxonomies, both real routes: `category` (exactly one per post, from a closed list — a typo is a build error rather than a new one-post archive) and `tags` (many, free-form). The category chips on `/blog` filter client-side without touching the URL, because `/blog/category/:slug` already exists as the crawlable version.
+
+Post bodies load through a **non-eager** `import.meta.glob`, one chunk per post. Making it eager would put every post in the chunk that loads with the page — the mistake `App.tsx` records for CaseStudyFury.
+
+`PostShare` renders twice on a post and shows one at a time: a **fixed icon rail** against the right edge of the viewport (`variant="rail"`, `hidden lg:flex`), and a labelled inline row in the footer as the sub-`lg` fallback (`variant="row"`, `lg:hidden`). The rail is fixed rather than sticky-in-a-column so it tracks the reader for the whole article, and it is hidden on phones because a floating strip there lands on the words it is meant to help you share. It sits at `z-40`, under the navbar's `z-50` so the mobile menu still covers it. Brand marks are inline SVG — `lucide-react` dropped its brand icons, and the two paths are cheaper than the import.
+
+Adding a post is one file. Adding a *category* means editing `CATEGORIES` in `scripts/_blog.mjs`; nothing else.
+
 ### Routing & Layout
 
-`src/App.tsx` wraps everything in `<BrowserRouter>` → `<SmoothScroll>` → `<Layout>`. Routes: `/`, `/about`, `/contact`, `/hire`, `/work/telegram-mini-app-games`, and `*` → `NotFound`. There is **no `/work/:slug`** — the FURY case study is its own hardcoded route and component; a second case study means a second route (plus a `routeMeta.json` entry and a `sitemap.xml` line).
+`src/App.tsx` wraps everything in `<BrowserRouter>` → `<SmoothScroll>` → `<Layout>`. Routes: `/`, `/about`, `/contact`, `/hire`, `/blog`, `/blog/category/:slug`, `/blog/tag/:slug`, `/blog/:slug`, `/work/telegram-mini-app-games`, and `*` → `NotFound`. There is **no `/work/:slug`** — the FURY case study is its own hardcoded route and component (its screenshots are served as WebP via `desktopShot`/`mobileShot` — a 720px and a 1280px copy of each desktop shot; the `.jpg` originals stay only because the structured data's `image` points at one); a second case study means a second route plus a `routeMeta.json` entry (the sitemap now generates itself).
 
-`CaseStudyFury` is `lazy()`-loaded so every mobile visitor does not parse it before the homepage can paint. Keep it out of the main chunk. `ScrollReset` (inside Layout) calls `lenis.scrollTo(0)` on every route change and releases the entrance guard.
+The blog params are the only dynamic routes. Static segments outrank `:slug` in React Router's ranking so `/blog/tag/x` cannot be swallowed, and `tag`/`category` are refused as post slugs anyway. A slug with no post renders `NotFound` — and since no static file was written for it, Vercel serves the 404 shell with `noindex` before React even boots.
+
+`CaseStudyFury` and the three blog pages are `lazy()`-loaded so every mobile visitor does not parse them before the homepage can paint. Keep them out of the main chunk. `ScrollReset` (inside Layout) calls `lenis.scrollTo(0)` on every route change and releases the entrance guard.
 
 `/hire` is the secondary recruiter-facing path (CV, experience, education) — the navbar links to it as "CV", separate from the client-facing "Hire Me →" CTA which targets `/contact`.
 
-Each page calls `usePageMeta('/some-path')` (`src/hooks/usePageMeta.ts`) to set per-route `<title>`, meta description, canonical URL, and Open Graph / Twitter card tags. The copy itself lives in **`src/data/routeMeta.json`**, not in the components — `scripts/prerender.mjs` reads the same file to bake those tags into static HTML at build time, and two sources would drift invisibly (the static tags are the ones crawlers read and the ones you never see in a browser). Adding a route means adding an entry there. `RoutePath` is typed from that JSON's keys, so a wrong path is a type error.
+Each page calls `usePageMeta('/some-path')` (`src/hooks/usePageMeta.ts`) to set per-route `<title>`, meta description, canonical URL, and Open Graph / Twitter card tags. The copy itself lives in **`src/data/routeMeta.json`**, not in the components — `scripts/prerender.mjs` reads the same file to bake those tags into static HTML at build time, and two sources would drift invisibly (the static tags are the ones crawlers read and the ones you never see in a browser). Adding a fixed route means adding an entry there, including its `lastmod` (which `scripts/generate-feeds.mjs` reads for the sitemap). `RoutePath` is typed from that JSON's keys, so a wrong path is a type error — which is also why blog posts cannot use `usePageMeta`; they call `useDocumentMeta` with explicit values instead.
 
 `src/hooks/useNoIndex.ts` adds `robots: noindex, nofollow` for as long as a page is mounted and restores `index, follow` on unmount — used by `NotFound`. It has to be reversible because one `index.html` serves every route.
 
@@ -79,22 +136,30 @@ All canonical and OG URLs use `https://www.artagers.design`. The apex 308-redire
 
 ### Analytics
 
-`src/lib/analytics.ts` exports `trackEvent`, a thin wrapper around `@vercel/analytics`'s `track()` with a closed `AnalyticsEvent` union (so a typo in an event name is a type error) and swallowed failures (an ad blocker must never break a user flow). Events: `cta_start_project` (every CTA routing to `/contact` — hero, navbar, mobile menu, footer strip, About; each passes a `location` prop), `brief_started`, `brief_submitted`, `telegram_click`, `verify_link_click`, `promptstation_click`, `hire_page_view`.
+`src/lib/analytics.ts` exports `trackEvent`, a thin wrapper around `@vercel/analytics`'s `track()` with a closed `AnalyticsEvent` union (so a typo in an event name is a type error) and swallowed failures (an ad blocker must never break a user flow). Events: `cta_start_project` (every CTA routing to `/contact` — hero, navbar, mobile menu, footer strip, About; each passes a `location` prop), `brief_started`, `brief_submitted`, `telegram_click`, `verify_link_click`, `promptstation_click`, `hire_page_view`, `blog_post_view`, `blog_filter`, `blog_share_click`.
 
 GA4 (`G-YQ33QWSJ7C`) is loaded **directly** by the gtag snippet in `index.html`. There is no Google Tag Manager: the GTM container that used to load it (`GTM-MJHP7PC2`) never had a GA4 tag published, so GA recorded nothing for months. Do not route it back through GTM. SPA route changes are counted by GA4 enhanced measurement's history-change page views (on by default in the GA data stream settings). `scripts/prerender-bodies.mjs` aborts every Google analytics request, or each build would send one fake page view per route.
 
 ### Editing content
 
-There is **no admin panel** on the site — it was removed. Case studies, work experience and contact links are edited directly in the Supabase dashboard (Table Editor). Case-study covers may still point at the public Supabase Storage bucket (`covers`); upload replacements through the dashboard, and keep the bucket write-closed to the anon key — it ships in the client bundle.
+There is **no admin panel** on the site — it was removed. Case studies, work experience and contact links are edited directly in the Supabase dashboard (Table Editor); blog posts are MDX commits.
+
+Case-study covers may still point at the public Supabase Storage bucket (`covers`); upload replacements through the Supabase dashboard. Keep the bucket write-closed to the anon key — it ships in the client bundle.
 
 ### Contact Form & Serverless Function
 
-The contact form in `src/pages/Contact.tsx` is a qualified project brief (name, email, project type, need, timeline, budget, links, message) that POSTs to `/api/contact` — a Vercel serverless function at `api/contact.ts`. Validation and Telegram-message formatting live in `api/_brief.ts` (the `_` prefix keeps Vercel from treating it as its own endpoint), so they can be unit-tested without a request object — see `api/_brief.test.ts`, the only test file in the repo. `briefFieldIssues()` is the single source of validation truth: it returns one issue per offending field, the form renders those messages inline under the fields, and `validateBrief` collapses them into the coarse error the API returns (`required` → `tooLong` → `format` → `invalid`, the order the handler has always reported). Changing a rule means changing it once. Field length caps live in `MAX_LENGTHS` (100/200/500/3900 for name/email/links/message); the formatted MarkdownV2 message is also checked against Telegram's combined 4096-character payload limit, since per-field caps can sum past it once escaping adds backslashes. The form sets `noValidate` and renders its own errors — native validation bubbles point at one field at a time and vanish on click. The function reads `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` from `process.env` (server-side only, no `VITE_` prefix) and forwards the formatted brief to a Telegram chat via the Bot API.
+The contact form in `src/pages/Contact.tsx` is a qualified project brief (name, email, project type, need, timeline, budget, links, message) that POSTs to `/api/contact` — a Vercel serverless function at `api/contact.ts`. Validation and Telegram-message formatting live in `api/_brief.ts` (the `_` prefix keeps Vercel from treating it as its own endpoint), so they can be unit-tested without a request object — see `api/_brief.test.ts`. Import it as `'./_brief.js'`, extension included: `package.json` sets `"type": "module"`, and Node's ESM loader on Vercel will not resolve an extensionless relative import. Without it the function crashes on load (`FUNCTION_INVOCATION_FAILED`) while the dev server works fine — that broke every brief until December 2026. `briefFieldIssues()` is the single source of validation truth: it returns one issue per offending field, the form renders those messages inline under the fields, and `validateBrief` collapses them into the coarse error the API returns (`required` → `tooLong` → `format` → `invalid`, the order the handler has always reported). Changing a rule means changing it once. Field length caps live in `MAX_LENGTHS` (100/200/500/3900 for name/email/links/message); the formatted MarkdownV2 message is also checked against Telegram's combined 4096-character payload limit, since per-field caps can sum past it once escaping adds backslashes. The form sets `noValidate` and renders its own errors — native validation bubbles point at one field at a time and vanish on click. The function reads `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` from `process.env` (server-side only, no `VITE_` prefix) and forwards the formatted brief to a Telegram chat via the Bot API.
 
 ### Styling Conventions
 
 - Tailwind CSS v4 (configured via `@tailwindcss/vite` plugin, no `tailwind.config.js`); the theme lives in the `@theme` block at the top of `src/index.css`
-- All custom classes are defined in `src/index.css` — layout/system (`.site-shell`, `.border-brutal`, `.border-brutal-thick`, `.btn-brutal`, `.btn-brutal-filled`, `.btn-brutal-primary`, `.btn-brutal-primary-invert`, `.label-mono`, `.heading-section`, `.section-quiet`, `.grid-line-v`, `.grid-line-h`, `.gsap-hidden`) plus component-scoped blocks (`.hero-*`, `.work-row` / `.work-list`, `.offer-tier` / `.offer-arrow`, `.marquee-inner`). The visual system is frozen — reuse these rather than adding new ones.
+- All custom classes are defined in `src/index.css` — layout/system (`.site-shell`, `.border-brutal`, `.border-brutal-thick`, `.btn-brutal`, `.btn-brutal-filled`, `.btn-brutal-primary`, `.btn-brutal-primary-invert`, `.label-mono`, `.heading-section`, `.section-quiet`, `.grid-line-v`, `.grid-line-h`, `.gsap-hidden`) plus component-scoped blocks (`.hero-*`, `.work-row` / `.work-list`, `.post-row` / `.post-list`, `.offer-tier` / `.offer-arrow`, `.marquee-inner`, `.post-prose`). The visual system is frozen — reuse these rather than adding new ones.
+
+`.post-prose` is the one block that styles bare HTML tags, because MDX emits `<p>`/`<h2>`/`<ul>` directly and they cannot carry Tailwind strings. Every value in it is lifted from the prose already hand-written in `CaseStudyFury.tsx` — body `#333` at `leading-relaxed` on a `max-w-3xl` measure, black pull-quotes, 2px-bordered figures, mono captions, the mono `→` list bullet. If that page and this block ever disagree, the block is wrong. `.post-row` dims its siblings the way `.offer-tier` does rather than the way `.work-row` does, because `.work-list` sets `cursor: none` for the floating cover and a list of links you actually click must keep its pointer.
+
+**One meta grey.** Small secondary text — dates, reading time, row numbers, captions, placeholders — is `#666` (5.74:1 on white) everywhere. The palette used to carry `#999` (2.85:1), `#bbb` (1.9:1) and `#767676` (4.54:1, no margin) alongside it; all three failed or scraped WCAG AA and are gone. On the black strips that grey inverts to `#b3b3b3` via `.label-mono-invert` — which must stay defined *after* `.label-mono`, since both are single classes and `src/index.css` loads after the Tailwind utilities, so source order is the only thing deciding the colour.
+
+**Reading sizes.** `.post-prose` is 17px rising to 18px at `md`, line-height 1.75. The 16px floor documented under **Form Fields** is about iOS input zoom and does not apply to body copy. Prose also sets `text-wrap: pretty` on paragraphs and `balance` on headings to kill orphans. Interactive chips (tag links, filter buttons) are `min-h-11` (44px); the dense meta-bar chip is `min-h-6`, WCAG 2.2's 24px floor.
 
 ### Form Fields
 
@@ -133,11 +198,12 @@ Copy `.env.example` → `.env`. The SQL schema to bootstrap the database is embe
 
 - `favicon.svg` — "AG" SVG favicon
 - `robots.txt` — allows everything, references sitemap
-- `sitemap.xml` — lists `/`, `/work/telegram-mini-app-games`, `/contact`, `/hire`, `/about`
-- `llms.txt` — plain-text profile summary for AI crawlers (no JS required to read); must stay consistent with the data actually rendered by `src/hooks/useSupabaseData.ts`'s fallback arrays
+- `llms.txt` — plain-text profile summary for AI crawlers (no JS required to read); must stay consistent with the data actually rendered by `src/hooks/useSupabaseData.ts`'s fallback arrays. The `## Writing` section is spliced in at build time from the post list — everything above it is hand-written.
+- **`sitemap.xml` and `rss.xml` are generated into `dist/`** by `scripts/generate-feeds.mjs`, not kept here. `public/sitemap.xml` was deleted: a hand-written URL list stops matching the site the first time someone forgets a line, which is the failure the whole prerender pipeline exists to prevent. `lastmod` for the fixed pages lives in `src/data/routeMeta.json` beside that route's title; posts use their frontmatter date; archives inherit the newest post they contain.
 - `hero-portrait.webp` / `hero-portrait-sm.webp` — the LCP image pair preloaded via `routeMeta.json`
 - `covers/`, `case-studies/fury-casino/` — case study imagery and video
+- `blog/<slug>/` — post cover images, referenced by the `cover` frontmatter field
 
 ## Stale Docs
 
-`STRUCTURE.md` predates the current architecture (it lists a `ProjectCard.tsx` that no longer exists). `.claude/skills/verify/SKILL.md` still describes the removed singlefile build. Trust this file over both; fix them if you touch them.
+`.claude/skills/verify/SKILL.md` was refreshed with the blog build. `STRUCTURE.md` predates the current architecture (it lists a `ProjectCard.tsx` that no longer exists). Trust this file over it; fix it if you touch it.

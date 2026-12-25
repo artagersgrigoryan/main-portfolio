@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { blogRouteMeta } from './_blog.mjs';
 
 /**
  * Renders each route in a real browser and inlines the resulting body into its
@@ -17,11 +18,23 @@ import { createServer } from 'node:http';
  * image, a sandbox, a CI quirk — this logs and exits 0, leaving the head-only
  * files in place. A deploy that ships a slower site is a bad day; a deploy that
  * fails because a browser would not launch is a worse one.
+ *
+ * Routes come from the same two sources as scripts/prerender.mjs — routeMeta
+ * for the fixed pages, the MDX frontmatter for the blog — and are rendered a
+ * few at a time, because each one costs a network-idle wait plus a fixed 2.5s
+ * settle and the post count only goes up.
  */
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 const routeMeta = JSON.parse(readFileSync(join(ROOT, 'src/data/routeMeta.json'), 'utf8'));
+const { posts } = JSON.parse(readFileSync(join(ROOT, 'src/data/blogPosts.json'), 'utf8'));
+const routes = { ...routeMeta, ...blogRouteMeta(posts) };
+
+/** Pages rendered at once. Each costs ~4s wall-clock and they are independent,
+ *  so this is the difference between a 30s and a 90s step once posts pile up.
+ *  Kept low: every page is a full Chromium tab in a build container. */
+const CONCURRENCY = 3;
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
@@ -47,11 +60,21 @@ function serveDist() {
   return new Promise((resolve) => server.listen(0, () => resolve({ server, port: server.address().port })));
 }
 
+/** Fail-soft must not mean silent: this step skipped on every Vercel deploy
+ *  for months and nothing said so. Anything short of a full run says it here,
+ *  in a block that is hard to scroll past in a build log. */
+function warn(lines) {
+  const bar = '!'.repeat(72);
+  console.log(`\n${bar}\n  PRERENDER-BODIES WARNING — crawlers that skip JavaScript will see empty pages`);
+  for (const l of lines) console.log(`  ${l}`);
+  console.log(`${bar}\n`);
+}
+
 let chromium;
 try {
   ({ chromium } = await import('playwright'));
 } catch {
-  console.log('  PLAYWRIGHT NOT INSTALLED — keeping head-only shells');
+  warn(['Playwright is not installed — keeping head-only shells.']);
   process.exit(0);
 }
 
@@ -59,24 +82,31 @@ let browser;
 try {
   browser = await chromium.launch();
 } catch (err) {
-  console.log('  BROWSER WOULD NOT LAUNCH — keeping head-only shells.');
-  console.log(`  PLAYWRIGHT_BROWSERS_PATH=${process.env.PLAYWRIGHT_BROWSERS_PATH ?? '(unset)'}`);
-  console.log(`  ${String(err).split('\n').slice(0, 4).join('\n  ')}`);
+  warn([
+    'BROWSER WOULD NOT LAUNCH — keeping head-only shells.',
+    `PLAYWRIGHT_BROWSERS_PATH=${process.env.PLAYWRIGHT_BROWSERS_PATH ?? '(unset)'}`,
+    ...String(err).split('\n').filter((l) => /error|cannot open|not found/i.test(l)).slice(0, 4),
+    'On Amazon Linux this is a missing system library: see scripts/install-browser.sh.',
+  ]);
   process.exit(0);
 }
 
 const { server, port } = await serveDist();
 let done = 0;
 
-for (const path of Object.keys(routeMeta)) {
+async function prerenderBody(path) {
   const out = path === '/' ? join(DIST, 'index.html') : join(DIST, path.slice(1), 'index.html');
-  if (!existsSync(out)) continue;
+  if (!existsSync(out)) return;
 
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  // GA4 is loaded straight from index.html, so without this every build would
-  // record one fake page view per route from the build machine.
-  await page.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, (r) => r.abort());
+  // Inside the try: if the browser itself crashes, newPage throws, and an
+  // uncaught throw here would fail the whole deploy — the opposite of what
+  // this script promises.
+  let page;
   try {
+    page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    // GA4 is loaded straight from index.html, so without this every build would
+    // record one fake page view per route from the build machine.
+    await page.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, (r) => r.abort());
     await page.goto(`http://localhost:${port}${path}`, { waitUntil: 'networkidle', timeout: 30000 });
     // Let the entrance timelines finish so nothing is captured mid-fade.
     await page.waitForTimeout(2500);
@@ -97,9 +127,9 @@ for (const path of Object.keys(routeMeta)) {
     });
 
     if (!body || body.length < 500) {
-      console.log(`  ${path.padEnd(32)} body too small (${body.length}), left as-is`);
-      await page.close();
-      continue;
+      console.log(`  ${path.padEnd(44)} body too small (${body.length}), left as-is`);
+      await page.close().catch(() => {});
+      return;
     }
 
     let html = readFileSync(out, 'utf8');
@@ -107,13 +137,30 @@ for (const path of Object.keys(routeMeta)) {
     html = html.replace(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
     writeFileSync(out, html);
     done++;
-    console.log(`  ${path.padEnd(32)} +${(body.length / 1024).toFixed(0)} KB body`);
+    console.log(`  ${path.padEnd(44)} +${(body.length / 1024).toFixed(0)} KB body`);
   } catch (err) {
-    console.log(`  ${path.padEnd(32)} skipped (${String(err).split('\n')[0].slice(0, 60)})`);
+    // Per-route fail-soft: one bad page must not cost the whole deploy its bodies.
+    console.log(`  ${path.padEnd(44)} skipped (${String(err).split('\n')[0].slice(0, 60)})`);
   }
-  await page.close();
+  await page?.close().catch(() => {});
 }
 
-await browser.close();
+const queue = Object.keys(routes);
+await Promise.all(
+  Array.from({ length: CONCURRENCY }, async () => {
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      await prerenderBody(next);
+    }
+  })
+);
+
+await browser.close().catch(() => {});
 server.close();
 console.log(`prerendered ${done} bodies`);
+
+const expected = Object.keys(routes).filter((p) =>
+  existsSync(p === '/' ? join(DIST, 'index.html') : join(DIST, p.slice(1), 'index.html'))).length;
+if (done < expected) {
+  warn([`Only ${done} of ${expected} pages got a body — the rest ship head-only.`,
+    'The per-route lines above say why.']);
+}

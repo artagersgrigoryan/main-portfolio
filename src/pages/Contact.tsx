@@ -145,6 +145,7 @@ export default function Contact() {
               Let's Work
               <br />
               Together.
+              <span className="sr-only"> — start a product design project</span>
             </h1>
           </div>
           <div className="flex-1 flex flex-col justify-end px-6 py-10">
@@ -178,7 +179,7 @@ export default function Contact() {
               ✈
             </div>
             <div>
-              <p className="label-mono text-[#999] group-hover:text-[#666]">Prefer to just talk?</p>
+              <p className="label-mono label-mono-invert">Prefer to just talk?</p>
               <p className="font-mono text-sm font-bold mt-0.5">Message me on Telegram</p>
             </div>
             <span className="ml-auto font-mono text-lg">→</span>
@@ -197,7 +198,7 @@ export default function Contact() {
                 {getIcon(link.type)}
               </div>
               <div>
-                <p className="label-mono group-hover:text-[#888]">{link.label}</p>
+                <p className="label-mono group-hover:text-[#0a0a0a]">{link.label}</p>
                 <p className="font-mono text-sm font-bold mt-0.5 break-all">{link.value}</p>
               </div>
               <span className="ml-auto font-mono text-lg group-hover:translate-x-1 transition-transform">→</span>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useWorkExperience } from '../hooks/useSupabaseData';
 import { trackEvent } from '../lib/analytics';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -51,6 +52,7 @@ export default function Hire() {
               Designer
               <br />
               Who Ships.
+              <span className="sr-only"> — hire a product designer: CV and experience</span>
             </h1>
           </div>
           <div className="flex-1 flex flex-col justify-end px-6 py-10">
@@ -59,6 +61,12 @@ export default function Hire() {
               data-heavy platforms, who also builds and deploys production
               front-ends. Open to full-time and long-term contract roles,
               remote or in Yerevan.
+            </p>
+            <p className="font-mono text-xs text-[#666] uppercase tracking-widest mt-6">
+              Case study:{' '}
+              <Link to="/work/telegram-mini-app-games" className="underline text-[#0a0a0a]">
+                8 casino mini-games, one UI system →
+              </Link>
             </p>
           </div>
         </div>
@@ -93,7 +101,7 @@ export default function Hire() {
           </div>
         ) : experience.map((job) => (
           <div key={job.id} className="px-6 py-8 border-b-2 border-[#0a0a0a] last:border-b-0 flex flex-col lg:flex-row gap-4 lg:gap-10">
-            <p className="font-mono text-xs text-[#999] uppercase tracking-widest lg:w-48 shrink-0">
+            <p className="font-mono text-xs text-[#666] uppercase tracking-widest lg:w-48 shrink-0">
               {job.date_range}
             </p>
             <div>

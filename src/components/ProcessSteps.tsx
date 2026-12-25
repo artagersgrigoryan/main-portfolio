@@ -37,7 +37,7 @@ export default function ProcessSteps() {
             <li key={step.title} className="flex gap-6 md:gap-10 py-6 md:py-8">
               <span
                 aria-hidden
-                className="font-mono text-sm text-[#bbb] shrink-0 w-8 pt-1.5"
+                className="font-mono text-sm text-[#666] shrink-0 w-8 pt-1.5"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>

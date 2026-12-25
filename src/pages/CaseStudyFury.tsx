@@ -8,6 +8,33 @@ gsap.registerPlugin(ScrollTrigger);
 
 const MEDIA = '/case-studies/fury-casino';
 
+// Screenshots are served as WebP: a 720px copy for phones and narrow columns,
+// the 1280px original for wide ones — the JPGs ran 250–320 KB each and put the
+// page past 3 MB on a phone. The .jpg files stay, because routeMeta.json's
+// structured data points at one. width/height reserve the box before load.
+const MOBILE_HEIGHT: Record<string, number> = {
+  crash: 1203, dice: 770, 'dragon-tower': 903, limbo: 748,
+  mines: 983, plinko: 876, slice: 1285, wheel: 1092,
+};
+/** Sizes for a screenshot spanning the page, less the 24px gutters. */
+const FULL = '(min-width: 1280px) 1232px, calc(100vw - 3rem)';
+/** Sizes for one cell of a two-column grid from md up. */
+const HALF = '(min-width: 1280px) 608px, (min-width: 768px) calc(50vw - 2rem), calc(100vw - 3rem)';
+
+const desktopShot = (slug: string, sizes: string) => ({
+  src: `${MEDIA}/${slug}-desktop.webp`,
+  srcSet: `${MEDIA}/${slug}-desktop-720.webp 720w, ${MEDIA}/${slug}-desktop.webp 1280w`,
+  sizes,
+  width: 1280,
+  height: 742,
+});
+
+const mobileShot = (slug: string) => ({
+  src: `${MEDIA}/${slug}-mobile.webp`,
+  width: 380,
+  height: MOBILE_HEIGHT[slug],
+});
+
 const META = [
   { k: 'Role', v: 'UI Designer — solo' },
   { k: 'Client', v: 'FURY — iGaming platform' },
@@ -83,7 +110,7 @@ function SectionHeader({ num, title }: { num: string; title: string }) {
       <h2 className="font-mono text-xs uppercase tracking-widest text-[#666]">
         {num} — {title}
       </h2>
-      <span className="font-mono text-xs uppercase tracking-widest text-[#999]">
+      <span className="font-mono text-xs uppercase tracking-widest text-[#666]">
         FURY Casino
       </span>
     </div>
@@ -95,13 +122,13 @@ function Pair({ slug, name }: { slug: string; name: string }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-[2.55fr_1fr] gap-4 items-start">
       <img
-        src={`${MEDIA}/${slug}-desktop.jpg`}
+        {...desktopShot(slug, '(min-width: 1280px) 880px, (min-width: 768px) 70vw, calc(100vw - 3rem)')}
         alt={`${name} — desktop`}
         loading="lazy"
         className="w-full border-2 border-[#0a0a0a]"
       />
       <img
-        src={`${MEDIA}/${slug}-mobile.jpg`}
+        {...mobileShot(slug)}
         alt={`${name} — mobile`}
         loading="lazy"
         className="w-full max-w-[70%] mx-auto md:max-w-none border-2 border-[#0a0a0a]"
@@ -206,7 +233,7 @@ export default function CaseStudyFury() {
           {['crash', 'mines', 'wheel', 'plinko'].map((slug) => (
             <img
               key={slug}
-              src={`${MEDIA}/${slug}-desktop.jpg`}
+              {...desktopShot(slug, HALF)}
               alt={`${slug} game — desktop`}
               loading="lazy"
               className="w-full border-2 border-[#0a0a0a]"
@@ -316,7 +343,7 @@ export default function CaseStudyFury() {
 
           <figure className="cs-reveal">
             <img
-              src={`${MEDIA}/limbo-desktop.jpg`}
+              {...desktopShot('limbo', FULL)}
               alt="Limbo — the shared layout at its purest: bet panel + game canvas"
               loading="lazy"
               className="w-full border-2 border-[#0a0a0a]"
@@ -342,7 +369,7 @@ export default function CaseStudyFury() {
           <div className="cs-reveal grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
               <img
-                src={`${MEDIA}/dice-desktop.jpg`}
+                {...desktopShot('dice', HALF)}
                 alt="Dice"
                 loading="lazy"
                 className="w-full border-2 border-[#0a0a0a]"
@@ -354,7 +381,7 @@ export default function CaseStudyFury() {
             </figure>
             <figure>
               <img
-                src={`${MEDIA}/slice-desktop.jpg`}
+                {...desktopShot('slice', HALF)}
                 alt="Slice"
                 loading="lazy"
                 className="w-full border-2 border-[#0a0a0a]"
@@ -432,7 +459,7 @@ export default function CaseStudyFury() {
           <div className="cs-reveal grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
               <img
-                src={`${MEDIA}/plinko-desktop.jpg`}
+                {...desktopShot('plinko', HALF)}
                 alt="Plinko — high risk"
                 loading="lazy"
                 className="w-full border-2 border-[#0a0a0a]"
@@ -443,7 +470,7 @@ export default function CaseStudyFury() {
             </figure>
             <figure>
               <img
-                src={`${MEDIA}/wheel-desktop.jpg`}
+                {...desktopShot('wheel', HALF)}
                 alt="Wheel — segments"
                 loading="lazy"
                 className="w-full border-2 border-[#0a0a0a]"

@@ -20,6 +20,7 @@
 - [Start a project](https://www.artagers.design/contact): project brief form — type, need, timeline, budget. Answered within 24 hours.
 - [For hiring teams](https://www.artagers.design/hire): CV, experience and education, for recruiters and hiring managers rather than clients.
 - [About](https://www.artagers.design/about): how a fine-art background turned into designing and shipping products.
+- [Writing](https://www.artagers.design/blog): case notes, craft and industry posts. Individual posts are listed under Writing below.
 
 ## Selected work
 
@@ -33,3 +34,4 @@
 
 - [Email](mailto:artagersgrigoryan@gmail.com): direct contact.
 - [Sitemap](https://www.artagers.design/sitemap.xml): every indexable page on the site.
+- [RSS feed](https://www.artagers.design/rss.xml): new posts.

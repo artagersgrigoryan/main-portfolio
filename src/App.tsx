@@ -17,6 +17,12 @@ import NotFound from './pages/NotFound';
 // parse it before the homepage could paint.
 const CaseStudyFury = lazy(() => import('./pages/CaseStudyFury'));
 
+// The blog is split for the same reason. Post bodies are split again, one chunk
+// per MDX file, by the glob in BlogPost.
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
+const BlogArchive = lazy(() => import('./pages/BlogArchive'));
+
 // Scroll to top on route change
 function ScrollReset() {
   const location = useLocation();
@@ -53,6 +59,13 @@ function Layout() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/hire" element={<Hire />} />
+          {/* Static segments outrank the :slug param in React Router's ranking,
+              so /blog/tag/x cannot be swallowed by /blog/:slug. `tag` and
+              `category` are also refused as post slugs in scripts/_blog.mjs. */}
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/category/:slug" element={<BlogArchive kind="category" />} />
+          <Route path="/blog/tag/:slug" element={<BlogArchive kind="tag" />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/work/telegram-mini-app-games" element={<CaseStudyFury />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

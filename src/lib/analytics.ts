@@ -14,7 +14,10 @@ export type AnalyticsEvent =
   | 'telegram_click'
   | 'verify_link_click'
   | 'promptstation_click'
-  | 'hire_page_view';
+  | 'hire_page_view'
+  | 'blog_post_view'
+  | 'blog_filter'
+  | 'blog_share_click';
 
 /**
  * Fire-and-forget. Analytics must never break a user flow, so failures are

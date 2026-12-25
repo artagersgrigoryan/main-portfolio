@@ -94,6 +94,9 @@ export default function Home() {
             <h1 ref={headingRef} className="hero-title">
               <span className="hero-title__line">From Problem</span>
               <span className="hero-title__line">To Production</span>
+              {/* Read by search engines and screen readers, never seen: the
+                  slogan alone says nothing about who or what this is. */}
+              <span className="sr-only"> — Artagers Grigoryan, product designer for iGaming, Web3 and dashboards</span>
             </h1>
           </div>
 
@@ -181,7 +184,7 @@ export default function Home() {
           <h2 className="font-mono text-xs uppercase tracking-widest text-[#666]">
             Selected Work ({projects.length})
           </h2>
-          <span className="font-mono text-xs uppercase tracking-widest text-[#999]">
+          <span className="font-mono text-xs uppercase tracking-widest text-[#666]">
             Case Studies
           </span>
         </div>
@@ -197,7 +200,7 @@ export default function Home() {
       <section className="border-t-2 border-[#0a0a0a] bg-[#0a0a0a] text-white">
         <div className="site-shell flex flex-col md:flex-row items-center justify-between px-6 py-12 gap-6">
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-[#666] mb-2">
+            <p className="font-mono text-xs uppercase tracking-widest text-[#b3b3b3] mb-2">
               Let's talk
             </p>
             <h3 className="text-3xl md:text-5xl font-bold leading-none uppercase">
@@ -205,7 +208,7 @@ export default function Home() {
               <br />
               designing — or shipping?
             </h3>
-            <p className="text-sm text-[#999] font-light mt-4 max-w-md">
+            <p className="text-sm text-[#b3b3b3] font-light mt-4 max-w-md">
               Tell me about it. A real answer within 24 hours, no discovery-call funnel.
             </p>
           </div>

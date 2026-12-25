@@ -86,7 +86,7 @@ function OfferTier({ tier, index }: { tier: (typeof TIERS)[number]; index: numbe
       {/* Lands on the same vertical line as the work list's 01–05 above. */}
       <span
         aria-hidden
-        className="font-mono text-xs tracking-widest text-[#999] lg:pt-4"
+        className="font-mono text-xs tracking-widest text-[#666] lg:pt-4"
       >
         {String(index + 1).padStart(2, '0')}
       </span>
@@ -122,7 +122,7 @@ function OfferTier({ tier, index }: { tier: (typeof TIERS)[number]; index: numbe
                 {/* Decoration, so it can move on hover without promising a click. */}
                 <span
                   aria-hidden
-                  className="offer-arrow text-[#999] shrink-0"
+                  className="offer-arrow text-[#666] shrink-0"
                   style={{ transitionDelay: `${k * 50}ms` }}
                 >
                   →

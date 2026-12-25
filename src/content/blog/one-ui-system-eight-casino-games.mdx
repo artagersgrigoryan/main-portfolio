@@ -1,0 +1,72 @@
+---
+title: One UI system, eight casino games
+description: What it takes to design eight mini-games as one product instead of eight — and why the shared layer has to be built before the first screen.
+date: 2026-08-14
+category: Case Notes
+tags: [iGaming, Design Systems, Telegram]
+---
+
+Eight games. Two weeks. One designer. The only way that arithmetic works is if
+the eight games are not eight design problems.
+
+They almost always are, though, because games are where designers go to be
+expressive. Every one wants its own button, its own way of showing a balance,
+its own idea of what a "spin" looks like. By game four you are maintaining
+eight parallel design languages and every change costs eight edits.
+
+## Find the shape that repeats
+
+Before drawing a single screen I wrote down what every game in the set actually
+does, in the plainest words available:
+
+- shows the player what they can bet
+- takes a bet
+- resolves it, visibly
+- pays out or does not
+- lets them go again without thinking
+
+That is the whole loop. Mines, Dice, Crash and Plinko differ enormously in the
+*resolve* step and barely at all everywhere else. So everywhere else becomes
+the system, and the resolve step becomes the part each game owns.
+
+<Callout>
+The system is not the pretty part. It is the part that is identical across
+screens you thought were different — which is why you can only find it by
+listing what the screens do, not by looking at them.
+</Callout>
+
+## Build the chrome once
+
+What came out of that was a fixed frame: balance and controls anchored to the
+bottom third where thumbs live, the game stage taking whatever is left, a
+single bet component, one result state, one history drawer. Every game got the
+same frame. The stage is the only thing that changes.
+
+The payoff is not aesthetic consistency, though you get that. It is that a
+change to the bet control is one change. When the client asked to move
+quick-bet multipliers above the stake field — in week two, with six games
+already drawn — it was one edit, not six.
+
+## Design the states, not the screens
+
+The other thing that keeps a set like this cheap is refusing to draw happy
+paths. Each game got its states enumerated first:
+
+| State | What the player sees |
+| --- | --- |
+| Idle | Stake, multipliers, a live balance |
+| Committed | Controls locked, stage active |
+| Resolving | The one moment the game owns |
+| Won / lost | Same layout, different weight |
+| Interrupted | Connection lost mid-round, money still accounted for |
+
+That last row is the one that gets skipped, and it is the one that generates
+support tickets. A player whose connection drops mid-round does not care about
+your easing curve. They care whether their money is where they left it.
+
+> Eight games shipped with zero design revisions during development. Not
+> because the designs were right first time — because there were far fewer
+> decisions in them than it looked like.
+
+The full write-up of that project, with the screens, is in the
+[FURY case study](/work/telegram-mini-app-games).

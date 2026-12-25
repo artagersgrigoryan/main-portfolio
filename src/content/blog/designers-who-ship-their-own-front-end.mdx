@@ -1,0 +1,67 @@
+---
+title: What changes when you ship your own front-end
+description: Writing the code you designed does not make you a better designer automatically. It changes which decisions get made, and when.
+date: 2026-06-30
+category: Industry
+tags: [Process, Front-end, Collaboration]
+---
+
+The pitch for designers who code is usually about speed, and speed is the least
+interesting part of it. What actually changes is *when* the expensive decisions
+happen.
+
+## Feasibility moves into the room
+
+In a handoff model, feasibility arrives after the design is agreed. Someone
+estimates it, the number is too big, and the design comes back for surgery —
+except now it has stakeholder approval attached, so the surgery is political
+rather than technical.
+
+When you build it yourself, the estimate happens while you are drawing. A
+layout that needs a virtualised list and a layout that does not are different
+prices, and you feel the difference in the hour you spend on it, not three
+weeks later in a planning meeting.
+
+<Callout>
+This is the whole benefit, and it has nothing to do with typing speed. Cost
+information arrives early enough to still be cheap to act on.
+</Callout>
+
+## The spec you never write
+
+A large share of design documentation exists to describe things to someone who
+was not there: hover states, empty states, what happens at 320px, what the
+error copy says when the API times out.
+
+Building it yourself does not eliminate that work — the states still have to be
+decided. It eliminates the *transcription*. You decide the empty state by
+writing the empty state.
+
+The trap is assuming this means documentation is unnecessary. It is not, the
+moment a second person touches the code. What it means is that documentation
+gets written from something real instead of something imagined, which makes it
+shorter and more accurate.
+
+## What gets worse
+
+Three things, honestly:
+
+- **You defend your own decisions less well.** When the person who drew it and
+  the person who built it are the same, nobody plays the sceptic. That role has
+  to be deliberately imported.
+- **You optimise for what is easy to build.** Every tool has a grain, and you
+  will drift along it. Sometimes the right design is the one that cuts across.
+- **You become a bottleneck.** Two roles in one person is one queue, not two.
+
+## Where it actually pays
+
+Not everywhere. It pays hardest on interfaces where the interaction *is* the
+product — a game loop, a live dashboard, a drag-heavy editor — because those
+cannot be evaluated as pictures. A prototype that runs answers questions a
+static file cannot be made to answer at any fidelity.
+
+For a marketing site or a straightforward CRUD admin, the handoff model is
+fine, and the specialist front-end engineer will do it better than you will.
+
+The useful version of this skill is not "designer who codes". It is knowing
+which of your designs you should build yourself, and handing over the rest.

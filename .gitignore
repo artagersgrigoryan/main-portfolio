@@ -7,3 +7,6 @@ dist-ssr
 !.env.example
 .DS_Store
 test-supabase.mjs
+
+# Generated from src/content/blog/*.mdx by scripts/blog-manifest.mjs
+src/data/blogPosts.json

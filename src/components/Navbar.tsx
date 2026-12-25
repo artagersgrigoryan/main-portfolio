@@ -6,9 +6,18 @@ import { trackEvent } from '../lib/analytics';
 const NAV_LINKS = [
   { label: 'Work', href: '/' },
   { label: 'About', href: '/about' },
+  { label: 'Blog', href: '/blog' },
   { label: 'CV', href: '/hire' },
   { label: 'Contact', href: '/contact' },
 ];
+
+/** Exact match, except for section roots: /blog/a-post and /blog/tag/web3 should
+ *  both keep the Blog tab lit. "/" would prefix-match everything, so it is only
+ *  ever active exactly. */
+function isActivePath(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export default function Navbar() {
   const location = useLocation();
@@ -72,7 +81,7 @@ export default function Navbar() {
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-stretch ml-auto">
           {NAV_LINKS.map((link) => {
-            const isActive = location.pathname === link.href;
+            const isActive = isActivePath(location.pathname, link.href);
             return (
               <Link
                 key={link.href}
@@ -124,7 +133,7 @@ export default function Navbar() {
                 to={link.href}
                 ref={(el) => { linksRef.current[i] = el; }}
                 onClick={handleClose}
-                className={`text-5xl font-bold uppercase tracking-tighter transition-all hover:tracking-normal ${location.pathname === link.href ? 'text-[#0a0a0a] underline decoration-4 underline-offset-8' : 'text-[#888] hover:text-[#0a0a0a]'
+                className={`text-5xl font-bold uppercase tracking-tighter transition-all hover:tracking-normal ${isActivePath(location.pathname, link.href) ? 'text-[#0a0a0a] underline decoration-4 underline-offset-8' : 'text-[#888] hover:text-[#0a0a0a]'
                   }`}
               >
                 {link.label}

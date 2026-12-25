@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { alreadyPainted } from '../lib/entrance';
 import { trackEvent } from '../lib/analytics';
 
 const HOBBIES = [
@@ -17,6 +18,12 @@ export default function About() {
 
   // ── Bio + image entrance ──────────────────────────────────────────────
   useEffect(() => {
+    // Prerendered first load: the bio is already on screen, so fading it out
+    // and back in would blink the text being read (see src/lib/entrance.ts).
+    if (alreadyPainted(bioRef.current) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set([bioRef.current, stickyImgRef.current], { opacity: 1, x: 0 });
+      return;
+    }
     gsap.fromTo(
       bioRef.current,
       { opacity: 0, x: -40 },
@@ -39,12 +46,16 @@ export default function About() {
         <div className="px-6 py-10">
           <h1 className="text-[clamp(3rem,8vw,7rem)] font-bold leading-none tracking-tight uppercase">
             The Designer
+            <span className="sr-only"> — about Artagers Grigoryan, product designer</span>
           </h1>
         </div>
       </div>
 
       {/* ── Bio + Sticky Image ────────────────────────────────────────── */}
-      <div className="site-shell flex flex-col lg:flex-row border-b-2 border-[#0a0a0a]">
+      {/* overflow-x-clip: the portrait slides in from 40px past the right edge,
+          which on a phone widened the whole page and pushed the navbar's MENU
+          off screen. clip, not hidden, so the lg:sticky portrait still sticks. */}
+      <div className="site-shell flex flex-col lg:flex-row border-b-2 border-[#0a0a0a] overflow-x-clip">
         {/* Bio — Left */}
         <div ref={bioRef} className="flex-1 border-b-2 lg:border-b-0 lg:border-r-2 border-[#0a0a0a]">
           {/* Name block */}
@@ -66,6 +77,13 @@ export default function About() {
               precision — online casinos, real-time dashboards, custom games, and
               Telegram ecosystem applications. I don't just make interfaces look good;
               I engineer them to perform.
+            </p>
+            <p className="text-base leading-relaxed text-[#333]">
+              The clearest example:{' '}
+              <Link to="/work/telegram-mini-app-games" className="underline underline-offset-4">
+                eight casino mini-games designed on one UI system
+              </Link>
+              .
             </p>
             <p className="text-base leading-relaxed text-[#333]">
               My background spans founding a carsharing service (OneRide), mentoring
@@ -134,7 +152,7 @@ export default function About() {
                 <p className="font-mono text-xs uppercase tracking-widest">
                   Artagers Grigoryan
                 </p>
-                <p className="font-mono text-[10px] text-[#888] uppercase tracking-widest mt-0.5">
+                <p className="font-mono text-[10px] text-[#b3b3b3] uppercase tracking-widest mt-0.5">
                   Product Designer · Yerevan, Armenia
                 </p>
               </div>

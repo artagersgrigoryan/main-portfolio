@@ -28,7 +28,7 @@ export default function ProjectRow({ project, index }: ProjectRowProps) {
 
   const content = (
     <div className="project-row-text flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8">
-      <span className="font-mono text-xs tracking-widest text-[#999] lg:w-12 shrink-0">
+      <span className="font-mono text-xs tracking-widest text-[#666] lg:w-12 shrink-0">
         {String(index + 1).padStart(2, '0')}
       </span>
 
